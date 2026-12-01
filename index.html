@@ -1522,65 +1522,35 @@
 
             stopInlineBillingScanner();
             try {
-                let backDevices = [];
-                try {
-                    const allDevices = await navigator.mediaDevices.enumerateDevices();
-                    const videoInputs = allDevices.filter(d => d.kind === 'videoinput');
-                    backDevices = videoInputs.filter(d => /back|rear|environment/i.test(d.label) && !/front|user|selfie/i.test(d.label));
-                    availableCameras = backDevices.length > 0 ? backDevices : videoInputs;
-                } catch (e) {}
-
                 let stream = null;
-                if (backDevices.length > 0) {
-                    const targetCam = backDevices[inlineCamIndex % backDevices.length];
+                try {
                     stream = await navigator.mediaDevices.getUserMedia({
                         audio: false,
-                        video: {
-                            deviceId: { exact: targetCam.deviceId },
-                            width: { ideal: 1280 },
-                            height: { ideal: 720 }
-                        }
+                        video: { facingMode: 'environment' }
                     });
-                } else {
-                    try {
-                        stream = await navigator.mediaDevices.getUserMedia({
-                            audio: false,
-                            video: {
-                                facingMode: { exact: 'environment' },
-                                width: { ideal: 1280 },
-                                height: { ideal: 720 }
-                            }
-                        });
-                    } catch (exactErr) {
-                        stream = await navigator.mediaDevices.getUserMedia({
-                            audio: false,
-                            video: {
-                                facingMode: { ideal: 'environment' },
-                                width: { ideal: 1280 },
-                                height: { ideal: 720 }
-                            }
-                        });
-                    }
+                } catch (e1) {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        audio: false,
+                        video: true
+                    });
                 }
 
-                // If the browser still gave the front camera before permission labels unlocked, re-enumerate and switch to rear camera
+                // Switch to rear camera if device returned front camera first
                 const activeTrack = stream.getVideoTracks()[0];
                 const trackSettings = activeTrack?.getSettings?.() || {};
                 const trackLabel = activeTrack?.label || '';
                 if (trackSettings.facingMode === 'user' || /front|user|selfie/i.test(trackLabel)) {
-                    const refreshedDevices = await navigator.mediaDevices.enumerateDevices();
-                    const rearCam = refreshedDevices.find(d => d.kind === 'videoinput' && /back|rear|environment/i.test(d.label) && !/front|user|selfie/i.test(d.label));
-                    if (rearCam && rearCam.deviceId) {
-                        stream.getTracks().forEach(t => t.stop());
-                        stream = await navigator.mediaDevices.getUserMedia({
-                            audio: false,
-                            video: {
-                                deviceId: { exact: rearCam.deviceId },
-                                width: { ideal: 1280 },
-                                height: { ideal: 720 }
-                            }
-                        });
-                    }
+                    try {
+                        const refreshedDevices = await navigator.mediaDevices.enumerateDevices();
+                        const rearCam = refreshedDevices.find(d => d.kind === 'videoinput' && /back|rear|environment/i.test(d.label) && !/front|user|selfie/i.test(d.label));
+                        if (rearCam && rearCam.deviceId) {
+                            stream.getTracks().forEach(t => t.stop());
+                            stream = await navigator.mediaDevices.getUserMedia({
+                                audio: false,
+                                video: { deviceId: rearCam.deviceId }
+                            });
+                        }
+                    } catch (e2) {}
                 }
 
                 inlineStream = stream;
@@ -2918,30 +2888,18 @@
             if (selectedDevice && selectedDevice.deviceId) {
                 stream = await navigator.mediaDevices.getUserMedia({
                     audio: false,
-                    video: {
-                        deviceId: { exact: selectedDevice.deviceId },
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 }
-                    }
+                    video: { deviceId: selectedDevice.deviceId }
                 });
             } else {
                 try {
                     stream = await navigator.mediaDevices.getUserMedia({
                         audio: false,
-                        video: {
-                            facingMode: { exact: 'environment' },
-                            width: { ideal: 1280 },
-                            height: { ideal: 720 }
-                        }
+                        video: { facingMode: 'environment' }
                     });
-                } catch (exactErr) {
+                } catch (e1) {
                     stream = await navigator.mediaDevices.getUserMedia({
                         audio: false,
-                        video: {
-                            facingMode: { ideal: 'environment' },
-                            width: { ideal: 1280 },
-                            height: { ideal: 720 }
-                        }
+                        video: true
                     });
                 }
             }
@@ -2956,19 +2914,17 @@
             const trackSettings = activeTrack?.getSettings?.() || {};
             const trackLabel = activeTrack?.label || '';
             if (trackSettings.facingMode === 'user' || /front|user|selfie/i.test(trackLabel)) {
-                const refreshedDevices = await navigator.mediaDevices.enumerateDevices();
-                const rearCam = refreshedDevices.find(d => d.kind === 'videoinput' && /back|rear|environment/i.test(d.label) && !/front|user|selfie/i.test(d.label));
-                if (rearCam && rearCam.deviceId) {
-                    stream.getTracks().forEach(t => t.stop());
-                    stream = await navigator.mediaDevices.getUserMedia({
-                        audio: false,
-                        video: {
-                            deviceId: { exact: rearCam.deviceId },
-                            width: { ideal: 1280 },
-                            height: { ideal: 720 }
-                        }
-                    });
-                }
+                try {
+                    const refreshedDevices = await navigator.mediaDevices.enumerateDevices();
+                    const rearCam = refreshedDevices.find(d => d.kind === 'videoinput' && /back|rear|environment/i.test(d.label) && !/front|user|selfie/i.test(d.label));
+                    if (rearCam && rearCam.deviceId) {
+                        stream.getTracks().forEach(t => t.stop());
+                        stream = await navigator.mediaDevices.getUserMedia({
+                            audio: false,
+                            video: { deviceId: rearCam.deviceId }
+                        });
+                    }
+                } catch (e2) {}
             }
 
             activeVideoStream = stream;
@@ -3052,7 +3008,10 @@
                 if (session !== scannerSessionId || err?.name === 'AbortError') return;
                 if (placeholder) placeholder.classList.remove('hidden');
                 if (statusText) {
-                    statusText.textContent = 'Camera blocked in this preview frame—open your GitHub HTTPS link on mobile for live video, or tap "Snap Photo" / Quick SKU chips below.';
+                    statusText.innerHTML = `
+                        <span class="block mb-2.5">Please allow <b>Camera Permission</b> for this app in Phone Settings, or tap below:</span>
+                        <button type="button" onclick="openBarcodeScanner(scannerTargetMode)" class="px-4 py-2 rounded-xl bg-[#759449] text-white text-xs font-extrabold shadow">📷 Retry Rear Camera</button>
+                    `;
                 }
             }
         }
