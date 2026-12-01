@@ -15,10 +15,10 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Html5-QRCode Dedicated Camera Barcode Scanner Library -->
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <!-- ZXing Multi-Format 1D/2D Barcode Fallback Decoder -->
+    <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
     <!-- QRCode.js for instant offline UPI QR generation -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script>
@@ -72,11 +72,33 @@
         .pb-safe {
             padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
         }
-        /* Subtle grocery doodle pattern inspired by reference UI */
         .shop-bg-pattern {
-            background-color: #f6f3e8;
+            background-color: #ebe6d5;
             background-image: radial-gradient(#dcd3b6 1px, transparent 1px);
             background-size: 18px 18px;
+        }
+        /* Mobile Phone App Shell (100% full screen on phone, sleek phone frame on tablet/desktop) */
+        .phone-app-shell {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100dvh;
+            margin: 0 auto;
+            background-color: #f6f3e8;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 12px 40px rgba(45, 38, 22, 0.14);
+        }
+        @media (min-width: 500px) {
+            body.shop-bg-pattern {
+                padding: 0.75rem 0;
+            }
+            .phone-app-shell {
+                min-height: calc(100dvh - 1.5rem);
+                border-radius: 1.75rem;
+                border: 1px solid #dcd3b6;
+                overflow-x: hidden;
+            }
         }
         @media print {
             body * {
@@ -93,379 +115,305 @@
                 box-shadow: none !important;
             }
         }
-        /* Mobile Phone App Card-Table Transformation */
-        @media (max-width: 767px) {
-            .mobile-card-table thead {
-                display: none;
-            }
-            .mobile-card-table,
-            .mobile-card-table tbody {
-                display: block;
-                width: 100%;
-            }
-            .mobile-card-table tbody {
-                padding: 0.65rem;
-                display: flex;
-                flex-direction: column;
-                gap: 0.65rem;
-            }
-            .mobile-card-table tr {
-                display: block;
-                background: #ffffff;
-                border: 1px solid #e6dfca;
-                border-radius: 1rem;
-                padding: 0.85rem;
-                box-shadow: 0 2px 6px rgba(92, 82, 54, 0.05);
-            }
-            .mobile-card-table td {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                padding: 0.32rem 0;
-                border-bottom: 1px dashed #efe9d6;
-                text-align: right;
-                gap: 0.5rem;
-            }
-            .mobile-card-table td:first-child {
-                display: block;
-                text-align: left;
-                padding-top: 0;
-                padding-bottom: 0.55rem;
-                margin-bottom: 0.25rem;
-                border-bottom: 1px solid #e6dfca;
-            }
-            .mobile-card-table td:last-child {
-                border-bottom: none;
-                padding-bottom: 0;
-                padding-top: 0.6rem;
-                justify-content: flex-end;
-            }
-            .mobile-card-table td[data-label]::before {
-                content: attr(data-label);
-                font-size: 0.68rem;
-                font-weight: 700;
-                text-transform: uppercase;
-                letter-spacing: 0.03em;
-                color: #7c7359;
-                text-align: left;
-                flex-shrink: 0;
-            }
-            .mobile-card-table td:first-child::before,
-            .mobile-card-table td:last-child::before {
-                display: none;
-            }
+        #scanner-video {
+            width: 100%;
+            height: 280px;
+            object-fit: cover;
+            display: block;
+            background: #0c0a09;
+        }
+        @keyframes laserScanSweep {
+            0%, 100% { top: 14%; opacity: 0.75; }
+            50% { top: 84%; opacity: 1; }
+        }
+        .scanner-laser-line {
+            position: absolute;
+            left: 8%;
+            right: 8%;
+            height: 2.5px;
+            background: linear-gradient(90deg, transparent, #a3e635, #fde047, #a3e635, transparent);
+            box-shadow: 0 0 12px 2px rgba(163, 230, 53, 0.85);
+            border-radius: 9999px;
+            animation: laserScanSweep 2.1s ease-in-out infinite;
+        }
+        /* Always use clean stacked mobile cards inside the phone app shell */
+        .mobile-card-table thead {
+            display: none;
+        }
+        .mobile-card-table,
+        .mobile-card-table tbody {
+            display: block;
+            width: 100%;
+        }
+        .mobile-card-table tbody {
+            padding: 0.65rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+        .mobile-card-table tr {
+            display: block;
+            background: #ffffff;
+            border: 1px solid #e6dfca;
+            border-radius: 1rem;
+            padding: 0.85rem;
+            box-shadow: 0 2px 6px rgba(92, 82, 54, 0.05);
+        }
+        .mobile-card-table td {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.32rem 0;
+            border-bottom: 1px dashed #efe9d6;
+            text-align: right;
+            gap: 0.5rem;
+        }
+        .mobile-card-table td:first-child {
+            display: block;
+            text-align: left;
+            padding-top: 0;
+            padding-bottom: 0.55rem;
+            margin-bottom: 0.25rem;
+            border-bottom: 1px solid #e6dfca;
+        }
+        .mobile-card-table td:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+            padding-top: 0.6rem;
+            justify-content: flex-end;
+        }
+        .mobile-card-table td[data-label]::before {
+            content: attr(data-label);
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #7c7359;
+            text-align: left;
         }
     </style>
 </head>
-<body class="shop-bg-pattern text-stone-800 font-sans antialiased selection:bg-[#759449] selection:text-white pb-24 lg:pb-0">
+<body class="shop-bg-pattern text-stone-800 font-sans antialiased min-h-screen flex flex-col">
 
     <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-16 sm:top-auto sm:bottom-5 right-3 left-3 sm:left-auto sm:right-5 z-[80] flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 pointer-events-none w-full max-w-[440px] px-4"></div>
 
-    <!-- Main App Shell -->
-    <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Phone App Shell Wrapper -->
+    <div class="phone-app-shell pb-24">
 
-        <!-- Left Navigation Sidebar (Desktop) -->
-        <aside class="hidden lg:flex bg-[#2f3b22] text-stone-100 lg:w-64 flex-shrink-0 flex-col justify-between">
-            <div>
-                <!-- Brand Header -->
-                <div class="p-5 flex items-center justify-between border-b border-white/10">
-                    <div class="bg-white px-3 py-2 rounded-2xl shadow-md flex items-center justify-center w-full">
-                        <img src="icon-192.png" alt="Apnamart24 B2B Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" class="h-12 w-auto object-contain">
-                        <svg style="display:none;" viewBox="0 0 320 135" class="h-10 w-auto" xmlns="http://www.w3.org/2000/svg" aria-label="Apnamart24 B2B Logo">
-                            <g transform="translate(115, 6)">
-                                <text x="0" y="24" font-family="Inter, sans-serif" font-style="italic" font-weight="900" font-size="25" fill="#27272a" letter-spacing="-0.8">apna</text>
-                                <rect x="13" y="25" width="4.5" height="7" rx="1" fill="#ea580c"/>
-                                <text x="61" y="24" font-family="Inter, sans-serif" font-style="italic" font-weight="900" font-size="25" fill="#dc2626" letter-spacing="-0.8">m</text>
-                                <g transform="translate(86, 6)">
-                                    <path d="M2 3 H19 L17 11 H4 Z" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linejoin="round"/>
-                                    <path d="M1 3 H4 L6 15 H18" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>
-                                    <circle cx="8" cy="19" r="2" fill="#27272a"/>
-                                    <circle cx="16" cy="19" r="2" fill="#27272a"/>
-                                </g>
-                                <text x="108" y="24" font-family="Inter, sans-serif" font-style="italic" font-weight="900" font-size="25" fill="#dc2626" letter-spacing="-0.8">rt</text>
-                                <rect x="131" y="9" width="32" height="14" rx="2" fill="#f59e0b"/>
-                                <text x="147" y="20" text-anchor="middle" font-family="Inter, sans-serif" font-style="italic" font-weight="900" font-size="13" fill="#27272a">24</text>
-                                <line x1="86" y1="29" x2="162" y2="29" stroke="#f59e0b" stroke-width="1.5"/>
-                            </g>
-                            <circle cx="66" cy="76" r="54" fill="#333333"/>
-                            <text x="38" y="114" font-family="Inter, Arial Black, sans-serif" font-weight="900" font-size="102" fill="#ffffff" letter-spacing="-4">B</text>
-                            <text x="122" y="114" font-family="Inter, Arial Black, sans-serif" font-weight="900" font-size="102" fill="#333333" letter-spacing="-4">2B</text>
-                        </svg>
-                    </div>
-                </div>
+        <!-- Main Phone Content Area -->
+        <main class="flex-1 flex flex-col min-w-0">
 
-                <!-- Desktop Navigation Links -->
-                <nav id="sidebar-nav" class="flex flex-col p-4 space-y-1.5">
-                    <button onclick="switchTab('billing')" id="nav-billing" class="nav-btn active flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold bg-[#759449] text-white shadow-sm transition">
-                        <span>🧾</span>
-                        <span data-i18n="nav_billing">Make Bill (B2B POS)</span>
-                    </button>
-                    <button onclick="switchTab('inventory')" id="nav-inventory" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-stone-200 hover:bg-white/10 transition">
-                        <span>🏪</span>
-                        <span data-i18n="nav_inventory">My Shop &amp; Stock</span>
-                    </button>
-                    <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-stone-200 hover:bg-white/10 transition">
-                        <span>📊</span>
-                        <span data-i18n="nav_analytics">My Sales &amp; Profit</span>
-                    </button>
-                    <button onclick="switchTab('retailers')" id="nav-retailers" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-stone-200 hover:bg-white/10 transition">
-                        <span>📒</span>
-                        <span data-i18n="nav_retailers">Udhaar Khata</span>
-                    </button>
-                    <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-stone-200 hover:bg-white/10 transition">
-                        <span>🗂️</span>
-                        <span data-i18n="nav_history">Invoice History</span>
-                    </button>
-                    <button onclick="openOnlineShopModal()" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-amber-200 bg-amber-900/30 border border-amber-500/30 hover:bg-amber-900/50 transition mt-2">
-                        <span>🛍️</span>
-                        <span data-i18n="nav_online_shop">Online B2B Shop</span>
-                    </button>
-                </nav>
-            </div>
-
-            <!-- Warehouse / Hub Info Footer -->
-            <div class="p-4 m-4 rounded-2xl bg-black/25 border border-white/10">
-                <div class="flex items-center gap-2 text-xs text-lime-300 font-semibold mb-1">
-                    <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                    <span id="cloud-sync-label">Connecting Cloud Sync...</span>
-                </div>
-                <p class="text-xs text-white font-bold leading-snug">Apnamart24 B2B Wholesale Distribution Pvt. Ltd.</p>
-                <p class="text-[11px] text-stone-300 mt-1 leading-relaxed">Urdhabpur, Urdhabpur, Egra, West Bengal, 721422</p>
-                <p class="text-[11px] text-stone-300 mt-1">GSTIN: 19AABCA2489M1Z5</p>
-            </div>
-        </aside>
-
-        <!-- Main Workspace Content -->
-        <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
-
-            <!-- Top Store Header Bar (Styled like the reference app top bar) -->
-            <header class="bg-[#fdfcf8] border-b border-[#e5dec9] px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-2 sticky top-0 z-30 shadow-xs">
+            <!-- Top Store Header Bar -->
+            <header class="sticky top-0 z-30 bg-[#fdfcf8]/95 backdrop-blur-md border-b border-[#e5dec9] px-3.5 py-2.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <!-- Store Brand Logo Badge -->
-                    <div class="h-10 px-2 rounded-xl bg-white border border-[#e5dec9] shadow-xs flex items-center justify-center flex-shrink-0 overflow-hidden">
-                        <img src="icon-192.png" alt="Apnamart24 B2B" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" class="h-8 w-auto object-contain">
-                        <svg style="display:none;" viewBox="0 0 320 135" class="h-7 w-auto" xmlns="http://www.w3.org/2000/svg" aria-label="Apnamart24 B2B Logo">
-                            <g transform="translate(115, 6)">
-                                <text x="0" y="24" font-family="Inter, sans-serif" font-style="italic" font-weight="900" font-size="25" fill="#27272a" letter-spacing="-0.8">apna</text>
-                                <rect x="13" y="25" width="4.5" height="7" rx="1" fill="#ea580c"/>
-                                <text x="61" y="24" font-family="Inter, sans-serif" font-style="italic" font-weight="900" font-size="25" fill="#dc2626" letter-spacing="-0.8">m</text>
-                                <g transform="translate(86, 6)">
-                                    <path d="M2 3 H19 L17 11 H4 Z" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linejoin="round"/>
-                                    <path d="M1 3 H4 L6 15 H18" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>
-                                    <circle cx="8" cy="19" r="2" fill="#27272a"/>
-                                    <circle cx="16" cy="19" r="2" fill="#27272a"/>
-                                </g>
-                                <text x="108" y="24" font-family="Inter, sans-serif" font-style="italic" font-weight="900" font-size="25" fill="#dc2626" letter-spacing="-0.8">rt</text>
-                                <rect x="131" y="9" width="32" height="14" rx="2" fill="#f59e0b"/>
-                                <text x="147" y="20" text-anchor="middle" font-family="Inter, sans-serif" font-style="italic" font-weight="900" font-size="13" fill="#27272a">24</text>
-                                <line x1="86" y1="29" x2="162" y2="29" stroke="#f59e0b" stroke-width="1.5"/>
-                            </g>
-                            <circle cx="66" cy="76" r="54" fill="#333333"/>
-                            <text x="38" y="114" font-family="Inter, Arial Black, sans-serif" font-weight="900" font-size="102" fill="#ffffff" letter-spacing="-4">B</text>
-                            <text x="122" y="114" font-family="Inter, Arial Black, sans-serif" font-weight="900" font-size="102" fill="#333333" letter-spacing="-4">2B</text>
+                    <div class="h-10 w-16 rounded-xl bg-white border border-[#e2dac3] flex items-center justify-center flex-shrink-0 overflow-hidden px-1.5 py-1 shadow-2xs">
+                        <img src="Black_and_White_Minimalist_Monogram_Personal_Logo-removebg-preview.png" alt="Apnamart24 B2B Logo" onerror="this.onerror=null; this.src='icon-192.png'; this.onerror=function(){this.style.display='none'; this.nextElementSibling.classList.remove('hidden');};" class="w-full h-full object-contain">
+                        <svg class="hidden w-full h-full" viewBox="0 0 220 110" xmlns="http://www.w3.org/2000/svg" aria-label="Apnamart24 B2B">
+                            <circle cx="48" cy="64" r="34" fill="#3a3836"/>
+                            <text x="34" y="83" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="56" fill="#ffffff">B</text>
+                            <text x="84" y="85" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="58" fill="#3a3836" letter-spacing="-2">2B</text>
+                            <text x="82" y="34" font-family="Inter, Arial, sans-serif" font-style="italic" font-weight="900" font-size="18" fill="#2d2b29">apna</text>
+                            <text x="123" y="34" font-family="Inter, Arial, sans-serif" font-style="italic" font-weight="900" font-size="18" fill="#e65127">mart</text>
+                            <rect x="163" y="21" width="22" height="12" rx="2.5" fill="#f59e0b"/>
+                            <text x="166" y="30.5" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="10.5" fill="#2d2b29">24</text>
+                            <line x1="124" y1="37" x2="185" y2="37" stroke="#d97706" stroke-width="1.5"/>
                         </svg>
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
-                            <h2 id="page-title" class="text-sm sm:text-lg font-extrabold text-stone-900 truncate">Apnamart24 B2B Store</h2>
-                            <span id="mobile-cloud-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse flex-shrink-0"></span>
+                            <h2 class="text-sm font-black text-stone-900 truncate">Apnamart24 B2B</h2>
+                            <span id="mobile-cloud-dot" class="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0"></span>
                         </div>
-                        <p class="text-[10px] sm:text-xs text-stone-500 truncate">Urdhabpur, Egra • <span id="current-date" class="font-semibold text-stone-700"></span></p>
+                        <p class="text-[10px] text-stone-400 font-semibold truncate">
+                            <span id="current-date">01 Dec 2026</span> • <span id="header-inv-badge" class="text-[#516a2e] font-bold">INV-2026-8492</span>
+                        </p>
                     </div>
                 </div>
 
-                <!-- Right Pills: Orders Badge + Language + Online Shop -->
-                <div class="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
-                    <button type="button" onclick="openOnlineShopModal()" class="px-2.5 py-1.5 rounded-xl bg-[#f3efe2] hover:bg-[#e8e1cc] border border-[#dfd6bc] text-stone-800 text-[11px] sm:text-xs font-extrabold flex items-center gap-1.5 transition">
-                        <span>🛍️</span>
-                        <span class="hidden sm:inline">Orders:</span>
-                        <span id="header-orders-count" class="text-[#65833b] font-black">1</span>
-                    </button>
-
-                    <select id="mobile-lang-select" onchange="setAppLanguage(this.value)" aria-label="Select Language" class="bg-[#f3efe2] border border-[#dfd6bc] text-stone-800 text-[11px] sm:text-xs font-bold rounded-xl px-2 py-1.5 focus:outline-none">
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <select onchange="setAppLanguage(this.value)" aria-label="Language" class="bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-1.5 py-1.5 text-[11px] font-extrabold text-stone-700 focus:outline-none">
                         <option value="en">EN</option>
                         <option value="bn">বাংলা</option>
                         <option value="hi">हिन्दी</option>
                     </select>
 
-                    <span id="header-inv-badge" class="hidden md:inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-mono font-bold bg-[#eef4e4] text-[#516a2e] border border-[#d4e2be]">
-                        INV-2026-8492
-                    </span>
+                    <button type="button" onclick="openOnlineShopModal()" class="px-2.5 py-1.5 rounded-xl bg-[#fdfcf8] hover:bg-[#f6f3e8] border border-[#dcd3b6] text-[11px] font-extrabold text-stone-800 flex items-center gap-1 shadow-2xs transition">
+                        <span>🛍️</span>
+                        <span>Orders: <span id="header-orders-count" class="text-[#759449]">1</span></span>
+                    </button>
+
+                    <button type="button" onclick="openBarcodeScanner('pos')" title="Open Full-Screen Barcode Scanner" class="w-8 h-8 rounded-xl bg-[#eef4e4] hover:bg-[#dce8c8] border border-[#d4e2be] text-[#516a2e] flex items-center justify-center font-black transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 9l6 6 6-6"/>
+                        </svg>
+                    </button>
                 </div>
             </header>
 
-            <!-- TAB 1: MAKE BILL (B2B POS & LIVE SCANNER) -->
-            <div id="tab-billing" class="tab-content flex-1 flex flex-col xl:flex-row overflow-y-auto xl:overflow-hidden">
+            <!-- TAB 1: MAKE BILL (PHONE VERTICAL SPLIT: LIVE SCANNER + BILL) -->
+            <div id="tab-billing" class="tab-content flex-1 flex flex-col overflow-y-auto">
 
-                <!-- Left Scanner, Buyer & Search Section -->
-                <div class="flex-1 flex flex-col p-3 sm:p-5 overflow-y-auto space-y-3.5">
+                <!-- Top Live Camera Barcode Viewfinder + Search & Buyer Panel -->
+                <div class="w-full flex-shrink-0 flex flex-col bg-[#161513] border-b border-[#e5dec9]">
+                    <!-- Dark Top Camera Bar -->
+                    <div class="px-3.5 py-2 bg-[#1e1c1a] text-white flex items-center justify-between border-b border-white/10">
+                        <button type="button" onclick="switchTab('inventory')" class="p-1.5 rounded-xl hover:bg-white/10 text-stone-200 transition" title="Back to My Shop">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M15 18l-6-6 6-6"/>
+                            </svg>
+                        </button>
+                        <div class="text-center">
+                            <span class="text-xs font-extrabold tracking-tight">Scan Barcode</span>
+                            <span id="inline-cam-status" class="block text-[10px] text-lime-300 font-medium">Tap frame to start live camera</span>
+                        </div>
+                        <button type="button" id="btn-inline-torch" onclick="toggleInlineScannerTorch()" class="p-1.5 rounded-xl hover:bg-white/10 text-amber-300 transition" title="Toggle Flashlight">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/>
+                                <line x1="6" y1="6" x2="18" y2="6"/>
+                            </svg>
+                        </button>
+                    </div>
 
-                    <!-- Prominent Olive-Green Scan Barcode Card (Inspired by Screenshot 1) -->
-                    <div class="rounded-3xl bg-gradient-to-br from-[#759449] to-[#567132] p-3.5 sm:p-4 text-white shadow-md border border-[#88a858]">
-                        <div class="flex items-center justify-between gap-3">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <button type="button" onclick="openBarcodeScanner('pos')" class="w-12 h-12 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-95 border border-white/30 flex items-center justify-center flex-shrink-0 transition">
-                                    <svg class="w-6 h-6 text-amber-200" viewBox="0 0 24 24" fill="none">
-                                        <path d="M4 7V5a1 1 0 0 1 1-1h3M20 7V5a1 1 0 0 0-1-1h-3M4 17v2a1 1 0 0 0 1 1h3M20 17v2a1 1 0 0 1-1 1h-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                                        <path d="M7 8v8M10.5 8v8M14 8v8M17 8v8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
-                                        <path d="M3 12h18" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
-                                    </svg>
-                                </button>
-                                <div class="min-w-0">
-                                    <p class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">Scan Barcode to Make Bill</p>
-                                    <p class="text-[11px] text-lime-100 mt-0.5 truncate">Instant camera scan, search SKU, or add loose items</p>
-                                </div>
+                    <!-- Live Camera Viewport -->
+                    <div onclick="ensureInlineScannerActive()" class="relative w-full h-52 bg-[#11100f] overflow-hidden flex items-center justify-center cursor-pointer select-none">
+                        <video id="inline-scanner-video" class="w-full h-full object-cover" playsinline muted></video>
+                        <canvas id="inline-scanner-canvas" class="hidden"></canvas>
+
+                        <!-- Rounded Green Scan Box -->
+                        <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                            <div class="w-56 h-28 rounded-2xl border-2 border-[#8fb359] shadow-[0_0_0_9999px_rgba(0,0,0,0.42)] relative overflow-hidden">
+                                <div class="scanner-laser-line"></div>
                             </div>
-                            <button type="button" onclick="openBarcodeScanner('pos')" class="px-3.5 py-2 rounded-2xl bg-[#fdfcf8] hover:bg-white active:scale-95 text-[#4e682a] text-xs font-extrabold shadow-sm whitespace-nowrap transition">
-                                Scan Now
-                            </button>
                         </div>
 
-                        <!-- Search + Loose Item Bar -->
-                        <div class="mt-3 flex gap-2">
+                        <!-- Camera Overlay Controls -->
+                        <div id="inline-cam-overlay" class="absolute inset-0 flex flex-col items-center justify-center bg-black/55 backdrop-blur-[1px] gap-2 p-3 text-center">
+                            <button type="button" onclick="event.stopPropagation(); startInlineBillingScanner();" class="px-4 py-2 rounded-2xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold shadow-lg flex items-center gap-2 transition">
+                                <span>📷 Start Live Camera</span>
+                            </button>
+                            <div class="flex items-center gap-2">
+                                <label onclick="event.stopPropagation()" class="cursor-pointer px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold border border-white/20">
+                                    <span>Snap Barcode Photo</span>
+                                    <input type="file" accept="image/*" capture="environment" onchange="scanBarcodeFromPhoto(event)" class="hidden">
+                                </label>
+                                <button type="button" onclick="event.stopPropagation(); openBarcodeScanner('pos');" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-amber-200 text-[11px] font-bold border border-white/20">
+                                    Full Screen
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Quick Lens / Photo Strip when Live -->
+                        <div id="inline-cam-live-controls" class="hidden absolute bottom-2 inset-x-3 z-10 flex items-center justify-between">
+                            <button type="button" onclick="event.stopPropagation(); switchInlineCamera();" class="px-2.5 py-1 rounded-xl bg-black/70 text-white text-[11px] font-bold border border-white/20">
+                                🔄 Switch Lens
+                            </button>
+                            <label onclick="event.stopPropagation()" class="cursor-pointer px-2.5 py-1 rounded-xl bg-[#759449]/90 text-white text-[11px] font-extrabold">
+                                <span>📷 Photo Scan</span>
+                                <input type="file" accept="image/*" capture="environment" onchange="scanBarcodeFromPhoto(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Quick Search & Buyer Selector Strip -->
+                    <div class="p-3 bg-[#fdfcf8] space-y-2">
+                        <div class="flex gap-1.5">
                             <div class="relative flex-1">
                                 <svg class="w-4 h-4 text-stone-400 absolute left-3 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                                     <circle cx="11" cy="11" r="7"/>
                                     <path d="M16.5 16.5L21 21" stroke-linecap="round"/>
                                 </svg>
-                                <input type="text" id="product-search" oninput="filterProducts()" onkeydown="handleSearchKeydown(event)" placeholder="Search SKU, brand or barcode..." class="w-full bg-[#fdfcf8] text-stone-800 placeholder:text-stone-400 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-300">
+                                <input type="text" id="product-search" oninput="filterProducts()" onkeydown="handleSearchKeydown(event)" placeholder="Search SKU or type barcode..." class="w-full bg-[#f6f3e8] border border-[#e2dac3] text-stone-800 placeholder:text-stone-400 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#759449]">
                             </div>
-                            <button type="button" onclick="openLooseItemModal()" class="px-3.5 py-2 rounded-xl bg-[#e7dec3] hover:bg-[#dfd3b2] active:scale-95 text-stone-900 text-xs font-extrabold shadow-xs whitespace-nowrap transition">
-                                Loose Item
+                            <button type="button" onclick="openBarcodeScanner('pos')" class="px-2.5 py-2 rounded-xl bg-[#2f3b22] text-white text-[11px] font-extrabold whitespace-nowrap">
+                                Code
                             </button>
                         </div>
-                    </div>
 
-                    <!-- Wholesale Product Grid (Hidden by default until searched) -->
-                    <div id="product-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                        <!-- Populated via JS -->
-                    </div>
+                        <!-- Hidden-until-searched Product Results -->
+                        <div id="product-grid" class="hidden grid grid-cols-1 gap-2 max-h-44 overflow-y-auto"></div>
 
-                    <!-- Retailer Selection Card (Warm Cream Card) -->
-                    <div class="bg-[#fdfcf8] p-3.5 rounded-2xl border border-[#e5dec9] shadow-xs">
-                        <div class="flex flex-col gap-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <label class="block text-[11px] font-extrabold uppercase tracking-wider text-stone-500">B2B Buyer / Kirana Store</label>
-                                <div class="inline-flex rounded-xl bg-[#f1ece0] p-0.5 border border-[#e2dac3]">
-                                    <button type="button" id="btn-ret-mode-select" onclick="setRetailerEntryMode('select')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-white text-[#516a2e] shadow-xs transition">
-                                        Saved Buyer
-                                    </button>
-                                    <button type="button" id="btn-ret-mode-manual" onclick="setRetailerEntryMode('manual')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-stone-600 hover:text-stone-900 transition">
-                                        Manual Type
-                                    </button>
+                        <!-- Compact B2B Buyer / Kirana Selector -->
+                        <div class="bg-[#f6f3e8] p-2.5 rounded-2xl border border-[#e5dec9]">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-stone-500">Buyer / Kirana Store</span>
+                                <div class="inline-flex rounded-lg bg-[#eae3cf] p-0.5">
+                                    <button type="button" id="btn-ret-mode-select" onclick="setRetailerEntryMode('select')" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-white text-[#516a2e] shadow-2xs">Saved</button>
+                                    <button type="button" id="btn-ret-mode-manual" onclick="setRetailerEntryMode('manual')" class="px-2 py-0.5 rounded-md text-[10px] font-semibold text-stone-600">Manual</button>
                                 </div>
                             </div>
-
-                            <!-- Mode A: Select Saved Retailer -->
-                            <div id="retailer-select-wrapper" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                                <div class="relative flex-1">
-                                    <select id="retailer-select" onchange="updateSelectedRetailer()" class="w-full appearance-none bg-[#f6f3e8] border border-[#e2dac3] text-stone-800 text-xs sm:text-sm font-bold rounded-xl px-3.5 py-2.5 pr-9 focus:outline-none focus:ring-2 focus:ring-[#759449]">
-                                        <!-- Populated via JS -->
-                                    </select>
-                                    <svg class="w-4 h-4 text-stone-500 absolute right-3 top-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M6 9l6 6 6-6"/>
-                                    </svg>
-                                </div>
-                                <div id="retailer-meta" class="flex flex-wrap items-center gap-3 bg-[#f6f3e8] px-3.5 py-2 rounded-xl border border-[#e6dfca]">
-                                    <!-- Populated via JS -->
-                                </div>
+                            <div id="retailer-select-wrapper" class="flex flex-col gap-1.5">
+                                <select id="retailer-select" onchange="updateSelectedRetailer()" class="w-full bg-white border border-[#e2dac3] text-stone-800 text-xs font-bold rounded-xl px-2.5 py-1.5 focus:outline-none"></select>
+                                <div id="retailer-meta" class="flex items-center justify-between bg-white px-2.5 py-1 rounded-xl border border-[#e6dfca]"></div>
                             </div>
-
-                            <!-- Mode B: Manual Type Buyer Details -->
-                            <div id="retailer-manual-wrapper" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-stone-400 mb-1">Store / Firm Name *</label>
-                                    <input type="text" id="manual-ret-shop" placeholder="e.g., Dutta Variety Store" class="w-full bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#759449]">
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-stone-400 mb-1">Owner &amp; Phone</label>
-                                    <input type="text" id="manual-ret-owner" placeholder="e.g., Bikash • 98300XXXXX" class="w-full bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#759449]">
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-stone-400 mb-1">GSTIN (Optional)</label>
-                                    <input type="text" id="manual-ret-gstin" maxlength="15" placeholder="19ABCDE1234F1Z5 or URP" class="w-full uppercase bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3 py-2 text-xs font-mono font-semibold text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#759449]">
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-stone-400 mb-1">Store Address</label>
-                                    <input type="text" id="manual-ret-address" placeholder="e.g., Egra Bazar, Purba Medinipur" class="w-full bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#759449]">
-                                </div>
+                            <div id="retailer-manual-wrapper" class="hidden grid grid-cols-2 gap-1.5 pt-1">
+                                <input type="text" id="manual-ret-shop" placeholder="Store Name *" class="bg-white border border-[#e2dac3] rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                                <input type="text" id="manual-ret-owner" placeholder="Owner & Phone" class="bg-white border border-[#e2dac3] rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                                <input type="text" id="manual-ret-gstin" maxlength="15" placeholder="GSTIN / URP" class="uppercase bg-white border border-[#e2dac3] rounded-lg px-2.5 py-1.5 text-xs font-mono">
+                                <input type="text" id="manual-ret-address" placeholder="Address" class="bg-white border border-[#e2dac3] rounded-lg px-2.5 py-1.5 text-xs font-semibold">
                             </div>
                         </div>
                     </div>
-
                 </div>
 
-                <!-- Right Bill Card & One-Tap Online / Cash / Udhaar Footer (Inspired by Screenshot 1) -->
-                <div id="mobile-cart-section" class="w-full xl:w-[440px] bg-[#fdfcf8] border-t xl:border-t-0 xl:border-l border-[#e5dec9] flex flex-col justify-between shadow-lg xl:shadow-none">
-
-                    <!-- Bill Header -->
-                    <div class="px-4 py-3 border-b border-[#ebe5d1] flex items-center justify-between bg-[#f8f5ec]">
+                <!-- Bottom Bill Area -->
+                <div id="mobile-cart-section" class="flex-1 bg-white flex flex-col justify-between">
+                    <div class="px-4 py-3 border-b border-[#ece7d8] flex items-center justify-between bg-white">
                         <div class="flex items-center gap-2">
-                            <span class="font-extrabold text-sm text-[#516a2e]">Bill</span>
-                            <span id="cart-count-badge" class="px-2 py-0.5 text-xs font-extrabold bg-[#759449] text-white rounded-full">0</span>
+                            <span class="font-extrabold text-base text-[#759449]">Bill</span>
+                            <span id="cart-count-badge" class="px-2 py-0.5 text-xs font-extrabold bg-[#eef4e4] text-[#516a2e] rounded-full">0</span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button type="button" onclick="shareCurrentCartWhatsApp()" class="px-2.5 py-1 rounded-lg bg-[#e6edd9] hover:bg-[#d7e3c3] text-[#445b25] text-xs font-extrabold transition">
-                                WhatsApp
+                            <button type="button" onclick="openLooseItemModal()" class="px-5 py-2 rounded-xl bg-gradient-to-b from-[#ebe4ce] to-[#dfd5b7] hover:from-[#e4dbc0] hover:to-[#d7cbA8] active:scale-95 text-[#6d6247] border border-[#d2c6a5] text-xs font-extrabold shadow-xs transition">
+                                Loose Item
                             </button>
-                            <button onclick="clearCart()" class="text-xs font-bold text-rose-600 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50 transition">
+                            <button type="button" onclick="shareCurrentCartWhatsApp()" class="px-2.5 py-2 rounded-xl bg-[#eef4e4] text-[#516a2e] text-xs font-extrabold" title="Share Bill on WhatsApp">
+                                WA
+                            </button>
+                            <button type="button" onclick="clearCart()" class="text-xs font-bold text-rose-500 hover:text-rose-700 px-1.5 py-1">
                                 Clear
                             </button>
                         </div>
                     </div>
 
-                    <!-- Cart Items List (Clean Ledger Rows like Screenshot 1) -->
-                    <div id="cart-items-container" class="flex-1 overflow-y-auto divide-y divide-[#efe9d6] max-h-[340px] xl:max-h-none">
-                        <!-- Populated via JS -->
-                    </div>
+                    <div id="cart-items-container" class="flex-1 overflow-y-auto divide-y divide-[#f2eee2] min-h-[160px]"></div>
 
-                    <!-- Billing Summary & 3-Button Payment Bar (Online | Cash | Udhaar) -->
-                    <div class="p-3.5 bg-[#f6f3e8] border-t border-[#e2dac3] space-y-2.5">
-                        <!-- Extra Discount Row -->
-                        <div class="flex items-center justify-between gap-2 bg-[#fdfcf8] px-3 py-2 rounded-xl border border-[#e5dec9]">
-                            <span class="text-xs font-bold text-stone-600">Extra Scheme Discount (₹)</span>
-                            <input type="number" id="extra-discount" value="0" min="0" oninput="renderCart()" class="w-24 text-right bg-[#f6f3e8] border border-[#dcd3b6] rounded-lg px-2.5 py-1 text-xs font-extrabold text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#759449]">
+                    <div class="p-3.5 bg-[#fdfcf8] border-t border-[#e5dec9] space-y-2.5">
+                        <div class="flex items-center justify-between gap-2 bg-[#f6f3e8] px-3 py-1.5 rounded-xl border border-[#e5dec9]">
+                            <span class="text-[11px] font-bold text-stone-600">Extra Scheme Discount (₹)</span>
+                            <input type="number" id="extra-discount" value="0" min="0" oninput="renderCart()" class="w-20 text-right bg-white border border-[#dcd3b6] rounded-lg px-2 py-0.5 text-xs font-extrabold text-stone-900">
                         </div>
 
-                        <!-- Hidden Payment Mode Select synced with the 3 quick buttons -->
                         <select id="payment-mode" onchange="handlePaymentModeChange()" class="hidden">
                             <option value="UPI" selected>UPI (Online)</option>
                             <option value="Cash">Cash</option>
                             <option value="Udhaar (Credit)">Udhaar (Credit)</option>
                         </select>
 
-                        <!-- Dynamic UPI QR Code Card (Auto-generates for amit7074525@ibl when Online/UPI is active) -->
-                        <div id="upi-qr-panel" class="bg-[#fdfcf8] p-2.5 rounded-2xl border border-[#d4e2be] shadow-xs flex items-center gap-3 transition-all">
-                            <div id="upi-qr-code-box" class="w-20 h-20 rounded-xl bg-white p-1 border border-stone-200 flex items-center justify-center flex-shrink-0 overflow-hidden"></div>
+                        <div id="upi-qr-panel" class="bg-white p-2.5 rounded-2xl border border-[#d4e2be] shadow-2xs flex items-center gap-3">
+                            <div id="upi-qr-code-box" class="w-16 h-16 rounded-xl bg-white p-1 border border-stone-200 flex items-center justify-center flex-shrink-0 overflow-hidden"></div>
                             <div class="min-w-0 flex-1">
-                                <span class="px-2 py-0.5 rounded-md bg-[#eef4e4] text-[#516a2e] text-[10px] font-extrabold uppercase">Scan &amp; Pay UPI</span>
+                                <span class="px-2 py-0.5 rounded-md bg-[#eef4e4] text-[#516a2e] text-[10px] font-extrabold uppercase">UPI QR Ready</span>
                                 <p class="text-xs font-extrabold text-stone-900 truncate mt-0.5">amit7074525@ibl</p>
                                 <p class="text-[11px] text-stone-600">Payable: <span id="upi-qr-amount-label" class="font-extrabold text-[#516a2e]">₹0.00</span></p>
                             </div>
                         </div>
 
-                        <!-- Compact Tax Breakdown -->
-                        <div class="bg-[#fdfcf8] px-3 py-2 rounded-xl border border-[#e5dec9] space-y-1 text-[11px]">
-                            <div class="flex justify-between text-stone-500">
-                                <span>Taxable Subtotal + GST</span>
-                                <span><strong id="summary-subtotal" class="text-stone-700">₹0.00</strong> + <strong id="summary-gst" class="text-stone-700">₹0.00</strong></span>
-                            </div>
-                            <div class="flex justify-between text-emerald-700">
-                                <span>Wholesale Margin Saved</span>
-                                <span id="summary-savings" class="font-bold">₹0.00</span>
-                            </div>
-                            <div class="flex justify-between text-rose-600" id="discount-row">
-                                <span>Scheme Discount</span>
-                                <span id="summary-discount" class="font-bold">-₹0.00</span>
-                            </div>
+                        <div class="bg-[#f6f3e8] px-3 py-1.5 rounded-xl border border-[#e5dec9] flex flex-wrap justify-between gap-2 text-[11px]">
+                            <span class="text-stone-500">Taxable + GST: <strong id="summary-subtotal" class="text-stone-700">₹0.00</strong> + <strong id="summary-gst" class="text-stone-700">₹0.00</strong></span>
+                            <span class="text-emerald-700">Saved: <strong id="summary-savings">₹0.00</strong></span>
+                            <span class="text-rose-600">Disc: <strong id="summary-discount">-₹0.00</strong></span>
                         </div>
 
-                        <!-- Bottom Total + 3 Action Buttons (Online | Cash | Udhaar) matching Screenshot 1 -->
                         <div class="pt-1 flex items-center justify-between gap-2">
-                            <div class="min-w-[92px]">
-                                <span class="block text-[10px] font-bold uppercase text-stone-500">Total</span>
-                                <span id="summary-total" class="text-lg sm:text-xl font-black text-stone-900 tracking-tight">₹0.00</span>
+                            <div onclick="document.getElementById('extra-discount').focus()" class="cursor-pointer min-w-[88px]">
+                                <span class="flex items-center gap-1 text-xs font-bold text-stone-500">
+                                    Total
+                                    <svg class="w-3 h-3 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                        <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                                    </svg>
+                                </span>
+                                <span id="summary-total" class="text-xl font-black text-stone-900 tracking-tight">₹0</span>
                             </div>
                             <div class="flex-1 grid grid-cols-3 gap-1.5">
                                 <button type="button" id="btn-pay-online" onclick="selectPaymentAndBill('UPI')" class="py-2.5 px-2 rounded-xl bg-[#759449] hover:bg-[#65833b] active:scale-95 text-white font-extrabold text-xs shadow-sm transition">
@@ -474,7 +422,7 @@
                                 <button type="button" id="btn-pay-cash" onclick="selectPaymentAndBill('Cash')" class="py-2.5 px-2 rounded-xl bg-[#ca8a24] hover:bg-[#b37618] active:scale-95 text-white font-extrabold text-xs shadow-sm transition">
                                     Cash
                                 </button>
-                                <button type="button" id="btn-pay-udhaar" onclick="selectPaymentAndBill('Udhaar (Credit)')" class="py-2.5 px-2 rounded-xl bg-[#e7dec3] hover:bg-[#dcd0ad] active:scale-95 text-stone-800 border border-[#d5c8a3] font-extrabold text-xs shadow-xs transition">
+                                <button type="button" id="btn-pay-udhaar" onclick="selectPaymentAndBill('Udhaar (Credit)')" class="py-2.5 px-2 rounded-xl bg-[#e7dec3] hover:bg-[#dcd0ad] active:scale-95 text-stone-800 border border-[#d5c8a3] font-extrabold text-xs transition">
                                     Udhaar
                                 </button>
                             </div>
@@ -483,44 +431,60 @@
                 </div>
             </div>
 
-            <!-- TAB 2: MY SHOP & WHOLESALE STOCK (Inspired by Screenshot 4) -->
-            <div id="tab-inventory" class="tab-content hidden flex-1 p-3 sm:p-6 overflow-y-auto">
+            <!-- TAB 2: MY SHOP & WHOLESALE STOCK -->
+            <div id="tab-inventory" class="tab-content hidden flex-1 p-3 overflow-y-auto relative">
                 <div class="bg-[#fdfcf8] rounded-3xl border border-[#e5dec9] shadow-sm overflow-hidden">
-                    <!-- Top Shop Tabs: Shop items vs Pending Orders -->
-                    <div class="p-3.5 bg-[#f4efe1] border-b border-[#e5dec9] flex flex-wrap justify-between items-center gap-2.5">
-                        <div class="inline-flex rounded-2xl bg-[#e7dec3] p-1">
-                            <span id="inv-total-badge" class="px-3.5 py-1.5 rounded-xl bg-[#fdfcf8] text-stone-900 text-xs font-extrabold shadow-xs">Shop items: 9</span>
-                            <button type="button" onclick="openOnlineShopModal()" class="px-3.5 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 text-xs font-bold transition">
-                                Online Store
-                            </button>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <button onclick="openPutStockScanner()" class="px-3.5 py-2 rounded-xl bg-[#ca8a24] hover:bg-[#b37618] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition">
-                                <span>📦 Stock Barcode Items</span>
-                            </button>
-                            <button onclick="openInventoryModal()" class="px-3.5 py-2 rounded-xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition">
-                                <span>+ Add New SKU</span>
-                            </button>
-                        </div>
+                    <div class="grid grid-cols-2 border-b border-[#e5dec9]">
+                        <button type="button" onclick="setShopTabFilter('all')" id="shop-tab-items" class="py-3 px-4 bg-[#e2dac1] text-[#695e42] text-sm font-extrabold text-center border-r border-[#d5ccb0] transition">
+                            <span id="inv-total-badge">Shop items: 9</span>
+                        </button>
+                        <button type="button" onclick="openOnlineShopModal()" class="py-3 px-4 bg-white hover:bg-[#f9f6ed] text-stone-500 text-sm font-bold text-center flex items-center justify-center gap-2 transition">
+                            <span>Pending</span>
+                            <span class="px-2 py-0.5 rounded-md bg-stone-400 text-white text-xs font-extrabold">0</span>
+                        </button>
                     </div>
 
-                    <!-- Search & Low Stock Reorder Bar -->
-                    <div class="p-3.5 bg-[#fdfcf8] border-b border-[#ebe5d1] flex flex-col sm:flex-row gap-2">
-                        <div class="relative flex-1">
-                            <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="11" cy="11" r="7"/>
-                                <path d="M16.5 16.5L21 21" stroke-linecap="round"/>
-                            </svg>
-                            <input type="text" id="inventory-search" oninput="renderInventoryTable()" placeholder="Search barcode item, brand or bay..." class="w-full bg-[#f6f3e8] border border-[#e2dac3] rounded-xl pl-9 pr-3.5 py-2 text-xs font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#759449]">
+                    <div class="p-3.5 bg-[#f7f4ea] border-b border-[#e5dec9] space-y-2.5">
+                        <div class="flex items-center gap-2">
+                            <div class="relative flex-1">
+                                <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <circle cx="11" cy="11" r="7"/>
+                                    <path d="M16.5 16.5L21 21" stroke-linecap="round"/>
+                                </svg>
+                                <input type="text" id="inventory-search" oninput="renderInventoryTable()" placeholder="Search barcode item" class="w-full bg-white border border-[#e2dac3] rounded-2xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm font-semibold text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#ca8a24]">
+                            </div>
+                            <div class="flex items-center bg-white border border-[#e2dac3] rounded-2xl p-1 gap-1 shadow-2xs">
+                                <button type="button" onclick="openPutStockScanner()" title="Scan Barcode to Stock" class="w-9 h-9 rounded-xl bg-[#ebe4ce] hover:bg-[#dfd5b7] text-stone-800 flex items-center justify-center transition">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M4 7V5h3M20 7V5h-3M4 17v2h3M20 17v2h-3" stroke-linecap="round"/>
+                                        <path d="M7 8v8M10 8v8M14 8v8M17 8v8" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
+                                <button type="button" onclick="openInventoryModal()" title="Add New Product SKU" class="w-9 h-9 rounded-xl hover:bg-[#f6f3e8] text-[#9c6311] flex items-center justify-center text-base transition">
+                                    🎒
+                                </button>
+                            </div>
                         </div>
-                        <select id="inventory-stock-filter" onchange="renderInventoryTable()" class="bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3 py-2 text-xs font-bold text-stone-700 focus:outline-none">
-                            <option value="all">All Stock Levels</option>
-                            <option value="in">Healthy Stock (&gt;50)</option>
-                            <option value="low">Low Stock / Reorder (≤50)</option>
-                        </select>
-                        <button type="button" onclick="shareLowStockReorderWhatsApp()" class="px-3.5 py-2 rounded-xl bg-[#f3efe2] hover:bg-[#e7dec3] border border-[#dcd3b6] text-stone-800 text-xs font-extrabold transition whitespace-nowrap">
-                            📋 Low Stock Order List
+
+                        <button type="button" onclick="openPutStockScanner()" class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-b from-[#d1912a] to-[#b97a19] hover:from-[#c48420] hover:to-[#a86c12] active:scale-[0.99] text-white text-sm font-extrabold shadow-sm transition">
+                            Stock barcode items
                         </button>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                            <select id="inventory-stock-filter" onchange="renderInventoryTable()" class="bg-white border border-[#e2dac3] rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-700 focus:outline-none">
+                                <option value="all">All Stock Levels</option>
+                                <option value="in">Healthy Stock (&gt;50)</option>
+                                <option value="low">Low Stock (≤50)</option>
+                            </select>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="shareLowStockReorderWhatsApp()" class="px-2.5 py-1.5 rounded-xl bg-white border border-[#e2dac3] text-stone-700 text-xs font-bold">
+                                    📋 Reorder
+                                </button>
+                                <button type="button" onclick="openInventoryModal()" class="px-3 py-1.5 rounded-xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold transition">
+                                    + Add New SKU
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="overflow-x-auto">
@@ -537,65 +501,69 @@
                                     <th class="py-3 px-4 text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody id="inventory-table-body" class="divide-y divide-[#efe9d6] text-sm">
-                                <!-- Populated via JS -->
-                            </tbody>
+                            <tbody id="inventory-table-body" class="divide-y divide-[#efe9d6] text-sm"></tbody>
                         </table>
                     </div>
                 </div>
+
+                <button type="button" onclick="toggleLowStockQuickFilter()" id="floating-low-stock-pill" class="fixed bottom-[76px] right-3 z-30 px-3.5 py-2 rounded-t-2xl rounded-bl-2xl bg-white border border-[#e2dac3] shadow-lg text-stone-700 text-xs font-extrabold flex items-center gap-1.5">
+                    <span class="text-stone-500">↘</span>
+                    <span>Low stock</span>
+                </button>
             </div>
 
-            <!-- TAB 3: MY SALES, PROFIT & TOP 50 BEST SELLING ITEMS (Inspired by Screenshots 2 & 6) -->
-            <div id="tab-analytics" class="tab-content hidden flex-1 p-3 sm:p-6 overflow-y-auto space-y-4">
-                <!-- Top Sub-Navigation Pills matching Screenshot 2 (Sales | Udhaar | Top 50 Medal) -->
-                <div class="bg-[#fdfcf8] p-1.5 rounded-2xl border border-[#e5dec9] grid grid-cols-3 gap-1.5 shadow-xs">
-                    <button type="button" onclick="setMySalesSubTab('sales')" id="subtab-btn-sales" class="py-2 px-3 rounded-xl bg-[#e7dec3] text-stone-900 text-xs font-extrabold transition">
+            <!-- TAB 3: MY SALES, PROFIT & TOP 50 BEST SELLING ITEMS -->
+            <div id="tab-analytics" class="tab-content hidden flex-1 p-3 overflow-y-auto space-y-3.5">
+                <!-- Sub-navigation: Sales | Udhaar | Top 50 -->
+                <div class="bg-white rounded-2xl border border-[#e5dec9] grid grid-cols-3 overflow-hidden shadow-xs">
+                    <button type="button" id="subtab-btn-sales" onclick="setMySalesSubTab('sales')" class="py-3 px-3 bg-[#e2dac1] text-[#695e42] text-sm font-extrabold border-r border-[#e5dec9] transition">
                         Sales
                     </button>
-                    <button type="button" onclick="switchTab('retailers')" class="py-2 px-3 rounded-xl text-stone-600 hover:bg-[#f6f3e8] text-xs font-bold transition">
+                    <button type="button" onclick="switchTab('retailers')" class="py-3 px-3 bg-white text-stone-500 hover:bg-[#f9f6ed] text-sm font-bold border-r border-[#e5dec9] transition">
                         Udhaar
                     </button>
-                    <button type="button" onclick="setMySalesSubTab('top50')" id="subtab-btn-top50" class="py-2 px-3 rounded-xl text-stone-600 hover:bg-[#f6f3e8] text-xs font-extrabold transition">
+                    <button type="button" id="subtab-btn-top50" onclick="setMySalesSubTab('top50')" class="py-3 px-3 bg-white text-stone-600 hover:bg-[#f9f6ed] text-sm font-extrabold transition">
                         🏅 Top 50
                     </button>
                 </div>
 
-                <!-- Sub-Section A: Sales & Profit Overview -->
-                <div id="mysales-section-sales" class="space-y-4">
-                    <div class="bg-[#fdfcf8] p-4 rounded-3xl border border-[#e5dec9] shadow-sm">
-                        <div class="flex items-start justify-between gap-2 mb-3">
+                <!-- Sales & Daily Chart Section -->
+                <div id="mysales-section-sales" class="space-y-3.5">
+                    <div class="bg-white p-4 rounded-3xl border border-[#e5dec9] shadow-xs">
+                        <div class="flex items-start justify-between gap-2 mb-2">
                             <div>
-                                <p class="text-[11px] font-bold text-stone-500">Sales of day</p>
-                                <p id="stat-today-sales" class="text-2xl sm:text-3xl font-black text-stone-900 mt-0.5">₹0</p>
-                                <p class="text-xs font-bold text-stone-500 mt-1">Profit: <span id="stat-today-profit" class="text-[#65833b] font-extrabold">₹0</span></p>
+                                <p class="text-xs font-semibold text-stone-500">Sales of day</p>
+                                <p id="stat-today-sales" class="text-2xl font-black text-stone-900 mt-0.5">₹0</p>
+                                <p class="text-xs font-bold text-stone-500 mt-1">Profit: <span id="stat-today-profit" class="text-[#759449] font-extrabold">₹0</span></p>
                             </div>
-                            <div class="text-right bg-[#f6f3e8] px-3 py-2 rounded-2xl border border-[#e5dec9]">
-                                <span class="block text-[10px] font-bold text-stone-400 uppercase">All-Time Sales</span>
-                                <span id="stat-all-sales" class="text-sm font-extrabold text-stone-800">₹0</span>
-                                <span class="block text-[11px] font-bold text-[#65833b]">Profit: <span id="stat-all-profit">₹0</span></span>
+                            <div class="bg-[#ebe4ce] p-1.5 rounded-2xl border border-[#dcd3b6] text-center min-w-[126px]">
+                                <span class="block text-[10px] font-extrabold text-[#695e42] mb-1">Month</span>
+                                <select id="analytics-month-select" onchange="renderAnalyticsDashboard()" class="w-full bg-white rounded-xl px-2 py-1 text-xs font-bold text-stone-800 border border-[#e2dac3] focus:outline-none">
+                                    <option value="current">December 26</option>
+                                    <option value="all">All Months</option>
+                                </select>
                             </div>
                         </div>
 
-                        <!-- 6-Day Olive Green Bar Chart -->
-                        <div id="sales-bar-chart" class="grid grid-cols-6 gap-2 sm:gap-4 items-end h-44 pt-6 px-2 bg-[#f6f3e8] rounded-2xl border border-[#ebe5d1]">
-                            <!-- Populated via JS -->
-                        </div>
+                        <span id="stat-all-sales" class="hidden">₹0</span>
+                        <span id="stat-all-profit" class="hidden">₹0</span>
+
+                        <div id="sales-bar-chart" class="grid grid-cols-6 gap-1.5 items-end h-44 pt-5 px-1 mt-2 border-b border-[#ece7d8]"></div>
                     </div>
 
-                    <!-- Bills of the Day with Profit Breakdown -->
-                    <div class="bg-[#fdfcf8] rounded-3xl border border-[#e5dec9] shadow-sm overflow-hidden">
-                        <div class="p-4 border-b border-[#ebe5d1] flex items-center justify-between">
-                            <h3 class="font-extrabold text-stone-800 text-sm">Bills of the Day &amp; Profit</h3>
-                            <button type="button" onclick="switchTab('history')" class="text-xs font-bold text-[#65833b] hover:underline">All Invoices →</button>
+                    <div class="bg-white rounded-3xl border border-[#e5dec9] shadow-xs overflow-hidden">
+                        <div class="px-4 py-3.5 bg-[#f7f4ea] border-b border-[#e5dec9] flex items-center justify-between">
+                            <h3 class="font-bold text-stone-700 text-sm">Bills of the day</h3>
+                            <button type="button" onclick="switchTab('history')" class="w-7 h-7 rounded-lg bg-white border border-[#e2dac3] text-[#759449] flex items-center justify-center text-xs font-black" title="View All Invoices">
+                                ⌃
+                            </button>
                         </div>
-                        <div id="profit-bills-list" class="divide-y divide-[#efe9d6]">
-                            <!-- Populated via JS -->
-                        </div>
+                        <div id="profit-bills-list" class="divide-y divide-[#efe9d6]"></div>
                     </div>
                 </div>
 
-                <!-- Sub-Section B: Top 50 Best Selling Items -->
-                <div id="mysales-section-top50" class="bg-[#fdfcf8] rounded-3xl border border-[#e5dec9] shadow-sm overflow-hidden">
+                <!-- Top 50 Best Selling Items Section -->
+                <div id="mysales-section-top50" class="hidden bg-white rounded-3xl border border-[#e5dec9] shadow-xs overflow-hidden">
                     <div class="p-3.5 bg-[#e7dec3]/70 border-b border-[#dcd3b6] flex items-center justify-between gap-2">
                         <div>
                             <h3 class="font-extrabold text-stone-800 text-sm">Top 50 selling items of your shop</h3>
@@ -603,15 +571,12 @@
                         </div>
                         <span id="best-selling-badge" class="px-2.5 py-1 rounded-full bg-[#759449] text-white text-[11px] font-extrabold">Top SKUs</span>
                     </div>
-                    <div id="best-selling-items-list" class="divide-y divide-[#efe9d6] max-h-96 overflow-y-auto">
-                        <!-- Populated via JS -->
-                    </div>
+                    <div id="best-selling-items-list" class="divide-y divide-[#efe9d6] max-h-96 overflow-y-auto"></div>
                 </div>
             </div>
 
-            <!-- TAB 4: UDHAAR KHATA / RETAILER LEDGER (Inspired by Screenshot 3) -->
-            <div id="tab-retailers" class="tab-content hidden flex-1 p-3 sm:p-6 overflow-y-auto space-y-4">
-                <!-- Top Sub-Navigation Pills matching Screenshot 3 -->
+            <!-- TAB 4: UDHAAR KHATA / RETAILER LEDGER -->
+            <div id="tab-retailers" class="tab-content hidden flex-1 p-3 overflow-y-auto space-y-3.5">
                 <div class="bg-[#fdfcf8] p-1.5 rounded-2xl border border-[#e5dec9] grid grid-cols-3 gap-1.5 shadow-xs">
                     <button type="button" onclick="switchTab('analytics'); setMySalesSubTab('sales');" class="py-2 px-3 rounded-xl text-stone-600 hover:bg-[#f6f3e8] text-xs font-bold transition">
                         Sales
@@ -642,7 +607,7 @@
                 <div class="bg-[#fdfcf8] rounded-3xl border border-[#e5dec9] shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-[#ebe5d1] flex justify-between items-center">
                         <h3 class="font-extrabold text-stone-800 text-sm">Manage Udhaar &amp; Kirana Buyers</h3>
-                        <button onclick="openAddRetailerModal()" class="px-3.5 py-1.5 rounded-xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold">+ Add Buyer</button>
+                        <button type="button" onclick="openAddRetailerModal()" class="px-3.5 py-1.5 rounded-xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold">+ Add Buyer</button>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse mobile-card-table">
@@ -656,16 +621,14 @@
                                     <th class="py-3 px-4 text-right">Action</th>
                                 </tr>
                             </thead>
-                            <tbody id="retailers-table-body" class="divide-y divide-[#efe9d6] text-sm">
-                                <!-- Populated via JS -->
-                            </tbody>
+                            <tbody id="retailers-table-body" class="divide-y divide-[#efe9d6] text-sm"></tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
             <!-- TAB 5: INVOICE HISTORY -->
-            <div id="tab-history" class="tab-content hidden flex-1 p-3 sm:p-6 overflow-y-auto">
+            <div id="tab-history" class="tab-content hidden flex-1 p-3 overflow-y-auto">
                 <div class="bg-[#fdfcf8] rounded-3xl border border-[#e5dec9] shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-[#ebe5d1] flex justify-between items-center">
                         <h3 class="font-extrabold text-stone-800">Generated B2B Tax Invoices</h3>
@@ -684,9 +647,7 @@
                                     <th class="py-3 px-4 text-right">Receipt</th>
                                 </tr>
                             </thead>
-                            <tbody id="history-table-body" class="divide-y divide-[#efe9d6] text-sm">
-                                <!-- Populated via JS -->
-                            </tbody>
+                            <tbody id="history-table-body" class="divide-y divide-[#efe9d6] text-sm"></tbody>
                         </table>
                     </div>
                 </div>
@@ -696,7 +657,7 @@
     </div>
 
     <!-- MOBILE FLOATING CART SUMMARY BAR -->
-    <div id="mobile-floating-cart-bar" class="lg:hidden hidden fixed bottom-[76px] inset-x-3 z-30">
+    <div id="mobile-floating-cart-bar" class="hidden fixed bottom-[76px] left-1/2 -translate-x-1/2 w-full max-w-[460px] px-3 z-30">
         <button type="button" onclick="scrollToMobileCart()" class="w-full px-4 py-2.5 rounded-2xl bg-[#759449] active:scale-[0.99] text-white shadow-xl flex items-center justify-between border border-lime-200/40">
             <div class="flex items-center gap-2">
                 <span id="mobile-float-qty" class="px-2 py-0.5 rounded-lg bg-white/20 text-xs font-extrabold">0 Items</span>
@@ -711,9 +672,8 @@
         </button>
     </div>
 
-    <!-- MOBILE BOTTOM 3-TAB BAR (Exact Reference Style: My Shop | Raised Make Bill | My Sales) -->
-    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#fdfcf8]/95 backdrop-blur-md border-t border-[#e2dac3] px-4 pt-1.5 pb-safe flex items-end justify-around shadow-[0_-4px_16px_rgba(68,58,34,0.08)]">
-        <!-- Tab 1: My Shop -->
+    <!-- PHONE BOTTOM 3-TAB BAR -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-40 bg-[#fdfcf8]/95 backdrop-blur-md border-t border-[#e2dac3] px-4 pt-1.5 pb-safe flex items-end justify-around shadow-[0_-4px_16px_rgba(68,58,34,0.08)]">
         <button type="button" onclick="switchTab('inventory')" id="mnav-inventory" class="mnav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl text-stone-500 font-bold transition min-w-[82px]">
             <div class="w-7 h-7 rounded-xl bg-[#f1ece0] flex items-center justify-center mb-0.5">
                 <svg class="w-4 h-4 text-[#ca8a24]" viewBox="0 0 24 24" fill="none">
@@ -724,7 +684,6 @@
             <span class="text-[11px] leading-tight">My Shop</span>
         </button>
 
-        <!-- Center Raised Tab: Make Bill (Green Thermal Receipt Printer Button) -->
         <button type="button" onclick="switchTab('billing')" id="mnav-billing" class="mnav-btn relative -mt-5 flex flex-col items-center justify-center transition min-w-[92px]">
             <span id="mobile-nav-cart-badge" class="absolute -top-1.5 right-3 px-1.5 py-0.2 rounded-full bg-[#ca8a24] text-white text-[10px] font-black shadow">0</span>
             <div class="w-14 h-12 rounded-2xl bg-gradient-to-b from-[#7f9f51] to-[#627e39] border-2 border-[#fdfcf8] shadow-lg flex items-center justify-center text-white">
@@ -737,7 +696,6 @@
             <span class="text-[11px] font-extrabold text-[#4e682a] mt-1 leading-tight">Make Bill</span>
         </button>
 
-        <!-- Tab 3: My Sales -->
         <button type="button" onclick="switchTab('analytics')" id="mnav-analytics" class="mnav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl text-stone-500 font-bold transition min-w-[82px]">
             <div class="w-7 h-7 rounded-xl bg-[#f1ece0] flex items-center justify-center mb-0.5">
                 <svg class="w-4 h-4 text-[#759449]" viewBox="0 0 24 24" fill="none">
@@ -758,10 +716,10 @@
                     <button type="button" onclick="shareActiveInvoiceWhatsApp()" class="px-3 py-1.5 rounded-xl bg-[#759449] hover:bg-[#65833b] text-xs font-extrabold transition">
                         WhatsApp
                     </button>
-                    <button onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-[#ca8a24] hover:bg-[#b37618] text-xs font-extrabold transition">
+                    <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-[#ca8a24] hover:bg-[#b37618] text-xs font-extrabold transition">
                         Print / PDF
                     </button>
-                    <button onclick="closeInvoiceModal()" class="p-1.5 rounded-lg text-stone-300 hover:text-white">✕</button>
+                    <button type="button" onclick="closeInvoiceModal()" class="p-1.5 rounded-lg text-stone-300 hover:text-white">✕</button>
                 </div>
             </div>
 
@@ -769,7 +727,17 @@
                 <div class="flex flex-col sm:flex-row justify-between items-start border-b-2 border-slate-800 pb-5 gap-4">
                     <div>
                         <div class="flex items-center gap-3">
-                            <img src="icon-192.png" alt="Apnamart24 B2B Logo" onerror="this.style.display='none';" class="h-10 w-auto object-contain">
+                            <img src="Black_and_White_Minimalist_Monogram_Personal_Logo-removebg-preview.png" alt="Apnamart24 B2B Logo" onerror="this.onerror=null; this.src='icon-192.png'; this.onerror=function(){this.style.display='none'; this.nextElementSibling.classList.remove('hidden');};" class="h-12 w-auto object-contain">
+                            <svg class="hidden h-12 w-auto" viewBox="0 0 220 110" xmlns="http://www.w3.org/2000/svg" aria-label="Apnamart24 B2B">
+                                <circle cx="48" cy="64" r="34" fill="#3a3836"/>
+                                <text x="34" y="83" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="56" fill="#ffffff">B</text>
+                                <text x="84" y="85" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="58" fill="#3a3836" letter-spacing="-2">2B</text>
+                                <text x="82" y="34" font-family="Inter, Arial, sans-serif" font-style="italic" font-weight="900" font-size="18" fill="#2d2b29">apna</text>
+                                <text x="123" y="34" font-family="Inter, Arial, sans-serif" font-style="italic" font-weight="900" font-size="18" fill="#e65127">mart</text>
+                                <rect x="163" y="21" width="22" height="12" rx="2.5" fill="#f59e0b"/>
+                                <text x="166" y="30.5" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="10.5" fill="#2d2b29">24</text>
+                                <line x1="124" y1="37" x2="185" y2="37" stroke="#d97706" stroke-width="1.5"/>
+                            </svg>
                             <span class="text-xl font-black text-slate-900">Apnamart24 B2B</span>
                             <span class="px-2 py-0.5 text-[10px] font-bold uppercase bg-slate-900 text-white rounded">Tax Invoice</span>
                         </div>
@@ -795,37 +763,39 @@
                     <div class="sm:text-right">
                         <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Buyer GSTIN</p>
                         <p id="inv-modal-gstin" class="text-xs font-bold text-slate-800 mt-0.5">19AFKPM4321D1Z8</p>
-                        <p class="text-[11px] text-emerald-700 font-semibold mt-1">Place of Supply: West Bengal (19)</p>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-2">Place of Supply</p>
+                        <p class="text-xs font-semibold text-slate-700">19 - West Bengal</p>
                     </div>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead>
-                            <tr class="border-y border-slate-300 bg-slate-100 text-slate-700 font-bold">
-                                <th class="py-2 px-2">#</th>
-                                <th class="py-2 px-2">Item Description</th>
-                                <th class="py-2 px-2">HSN</th>
-                                <th class="py-2 px-2 text-center">Qty</th>
-                                <th class="py-2 px-2 text-right">B2B Rate</th>
-                                <th class="py-2 px-2 text-right">GST</th>
-                                <th class="py-2 px-2 text-right">Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody id="inv-modal-items" class="divide-y divide-slate-200"></tbody>
-                    </table>
-                </div>
+                <table class="w-full text-left border-collapse text-xs mb-6">
+                    <thead>
+                        <tr class="bg-slate-800 text-white">
+                            <th class="py-2 px-2 rounded-tl-lg">#</th>
+                            <th class="py-2 px-2">Item Description</th>
+                            <th class="py-2 px-2">HSN</th>
+                            <th class="py-2 px-2 text-center">Qty</th>
+                            <th class="py-2 px-2 text-right">Rate</th>
+                            <th class="py-2 px-2 text-right">GST</th>
+                            <th class="py-2 px-2 text-right rounded-tr-lg">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inv-modal-items" class="divide-y divide-slate-200 border-b border-slate-300"></tbody>
+                </table>
 
-                <div class="mt-5 pt-4 border-t border-slate-200 flex flex-col sm:flex-row justify-between gap-6">
-                    <div class="flex items-start gap-4 max-w-sm">
-                        <div id="inv-modal-qr-wrap" class="hidden flex-col items-center p-2 rounded-xl border border-slate-200 bg-slate-50 flex-shrink-0">
-                            <div id="inv-modal-qr-box" class="w-20 h-20 bg-white p-1 rounded-lg flex items-center justify-center"></div>
-                            <span class="text-[9px] font-bold text-slate-700 mt-1">amit7074525@ibl</span>
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+                    <div class="space-y-2.5">
+                        <div id="inv-modal-qr-wrap" class="hidden items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div id="inv-modal-qr-box" class="w-18 h-18 bg-white p-1 rounded border border-slate-200"></div>
+                            <div>
+                                <p class="text-[10px] font-extrabold uppercase text-[#516a2e]">Scan to Pay via UPI</p>
+                                <p class="text-xs font-extrabold text-slate-900">amit7074525@ibl</p>
+                                <p class="text-[10px] text-slate-500">Apnamart24 B2B</p>
+                            </div>
                         </div>
-                        <div class="text-xs text-slate-500 space-y-1">
-                            <p class="font-bold text-slate-700">Declaration &amp; Terms:</p>
-                            <p>1. Goods once sold will be returned only against manufacturing defect within 7 days.</p>
-                            <p>2. Input Tax Credit (ITC) is eligible against valid GSTIN.</p>
+                        <div class="text-[11px] text-slate-500 space-y-1">
+                            <p class="font-bold text-slate-700">Declaration:</p>
+                            <p>Goods once sold will not be taken back unless damaged in transit.</p>
                         </div>
                     </div>
                     <div class="w-full sm:w-64 space-y-1.5 text-xs">
@@ -834,18 +804,18 @@
                             <span id="inv-modal-subtotal" class="font-semibold">₹0.00</span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-slate-500">CGST (50%):</span>
+                            <span class="text-slate-500">CGST Output:</span>
                             <span id="inv-modal-cgst" class="font-semibold">₹0.00</span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-slate-500">SGST (50%):</span>
+                            <span class="text-slate-500">SGST Output:</span>
                             <span id="inv-modal-sgst" class="font-semibold">₹0.00</span>
                         </div>
                         <div class="flex justify-between text-rose-600">
                             <span>Scheme Discount:</span>
-                            <span id="inv-modal-disc" class="font-semibold">-₹0.00</span>
+                            <span id="inv-modal-disc">-₹0.00</span>
                         </div>
-                        <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t-2 border-slate-800">
+                        <div class="flex justify-between border-t-2 border-slate-800 pt-1.5 text-sm font-black text-slate-900">
                             <span>Net Payable:</span>
                             <span id="inv-modal-total">₹0.00</span>
                         </div>
@@ -855,82 +825,100 @@
         </div>
     </div>
 
-    <!-- MODAL 2: ADD NEW RETAILER -->
-    <div id="add-retailer-modal" class="fixed inset-0 z-50 hidden bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- MODAL 2: ADD NEW RETAILER / BUYER -->
+    <div id="add-retailer-modal" class="fixed inset-0 z-[70] hidden bg-stone-900/70 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-[#fdfcf8] rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#e5dec9]">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-extrabold text-stone-800">Register B2B Retailer</h3>
-                <button onclick="closeAddRetailerModal()" class="p-1.5 rounded-lg text-stone-500 hover:bg-[#f1ece0]">✕</button>
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#ebe5d1]">
+                <h3 class="text-base font-extrabold text-stone-900">Register New B2B Buyer</h3>
+                <button type="button" onclick="closeAddRetailerModal()" class="w-8 h-8 rounded-full bg-[#f1ece0] text-stone-600 flex items-center justify-center">✕</button>
             </div>
-            <form onsubmit="saveNewRetailer(event)" class="space-y-3.5">
+            <form onsubmit="saveNewRetailer(event)" class="space-y-3">
                 <div>
-                    <label class="block text-xs font-bold text-stone-600 mb-1">Shop / Firm Name *</label>
-                    <input type="text" id="new-ret-shop" required placeholder="e.g., Laxmi Super Mart" class="w-full bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#759449]">
+                    <label class="block text-xs font-bold text-stone-700 mb-1">Kirana / Store Name *</label>
+                    <input type="text" id="new-ret-shop" required placeholder="e.g., Ma Kali Bhandar" class="w-full bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3.5 py-2 text-sm font-semibold">
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-xs font-bold text-stone-600 mb-1">Owner Name *</label>
-                        <input type="text" id="new-ret-owner" required placeholder="e.g., Rajesh Saha" class="w-full bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#759449]">
+                        <label class="block text-xs font-bold text-stone-700 mb-1">Owner Name *</label>
+                        <input type="text" id="new-ret-owner" required placeholder="e.g., Rajesh Jana" class="w-full bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3.5 py-2 text-sm font-semibold">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-stone-600 mb-1">Phone Number *</label>
-                        <input type="tel" id="new-ret-phone" required placeholder="98300XXXXX" class="w-full bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#759449]">
+                        <label class="block text-xs font-bold text-stone-700 mb-1">Phone *</label>
+                        <input type="tel" id="new-ret-phone" required placeholder="9830012345" class="w-full bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3.5 py-2 text-sm font-semibold">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-stone-600 mb-1">GSTIN (15-Digit) *</label>
-                    <input type="text" id="new-ret-gst" required maxlength="15" placeholder="19ABCDE1234F1Z5" class="w-full uppercase bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#759449]">
+                    <label class="block text-xs font-bold text-stone-700 mb-1">GSTIN (or URP)</label>
+                    <input type="text" id="new-ret-gst" value="URP" maxlength="15" class="w-full uppercase bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3.5 py-2 text-xs font-mono font-bold">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-stone-600 mb-1">Store Address *</label>
-                    <input type="text" id="new-ret-addr" required placeholder="Market Road, Egra" class="w-full bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#759449]">
+                    <label class="block text-xs font-bold text-stone-700 mb-1">Store Address *</label>
+                    <input type="text" id="new-ret-addr" required placeholder="Egra, Purba Medinipur" class="w-full bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3.5 py-2 text-sm font-semibold">
                 </div>
                 <div class="pt-2 flex justify-end gap-2">
-                    <button type="button" onclick="closeAddRetailerModal()" class="px-4 py-2 rounded-xl text-sm font-bold text-stone-600 hover:bg-[#f1ece0]">Cancel</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-extrabold bg-[#759449] hover:bg-[#65833b] text-white shadow-md">Save Retailer</button>
+                    <button type="button" onclick="closeAddRetailerModal()" class="px-4 py-2 rounded-xl bg-[#f1ece0] text-xs font-bold text-stone-700">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold shadow">Save Buyer</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- MODAL 3: BARCODE SCANNER -->
-    <div id="barcode-modal" class="fixed inset-0 z-[60] hidden bg-stone-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- MODAL 3: PROFESSIONAL POS BARCODE SCANNER -->
+    <div id="barcode-modal" class="fixed inset-0 z-[80] hidden bg-stone-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
         <div class="bg-[#fdfcf8] rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-[#e5dec9]">
-            <div class="bg-[#2f3b22] text-white px-5 py-3.5 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-lime-400 animate-ping"></span>
+            <div class="bg-[#1e1c1a] text-white px-4 py-3 flex items-center justify-between">
+                <button type="button" onclick="closeBarcodeScanner()" class="p-1.5 rounded-xl hover:bg-white/10 text-stone-200">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M15 18l-6-6 6-6"/>
+                    </svg>
+                </button>
+                <div class="text-center">
                     <h3 class="text-sm font-extrabold">Scan Barcode</h3>
+                    <p id="scanner-mode-subtitle" class="text-[10px] text-stone-300">Point camera at product EAN / UPC barcode</p>
                 </div>
-                <button onclick="closeBarcodeScanner()" class="p-1 rounded-lg text-stone-300 hover:text-white">✕</button>
+                <button type="button" id="btn-scanner-torch" onclick="toggleScannerTorch()" class="hidden px-2.5 py-1 rounded-xl bg-white/10 text-amber-300 text-xs font-extrabold">
+                    🔦 Flash
+                </button>
             </div>
-            <div class="p-4 sm:p-5 space-y-3.5">
-                <div class="relative rounded-2xl bg-stone-950 min-h-[240px] overflow-hidden flex items-center justify-center border-2 border-stone-800">
-                    <!-- Dedicated Html5-QRCode Camera Viewport -->
-                    <div id="html5-barcode-reader" class="w-full h-full"></div>
-                    <div id="scanner-placeholder" class="text-center p-4">
-                        <p id="scanner-status-text" class="text-xs font-semibold text-stone-300">Starting rear camera scanner...</p>
-                    </div>
-                    <div id="scanner-feedback-banner" class="hidden absolute inset-x-4 top-3 z-20 px-3 py-2 rounded-xl text-xs font-extrabold text-center shadow-lg"></div>
-                    <div class="absolute bottom-3 inset-x-3 z-20 flex items-center justify-between gap-2">
-                        <button type="button" id="btn-scanner-torch" onclick="toggleScannerTorch()" class="hidden px-3 py-1.5 rounded-xl bg-black/75 hover:bg-black text-amber-300 border border-amber-300/40 text-xs font-extrabold shadow-lg">
-                            🔦 Flash
-                        </button>
-                        <button type="button" id="btn-switch-camera" onclick="switchScannerCamera()" class="hidden px-3 py-1.5 rounded-xl bg-black/75 hover:bg-black text-white border border-white/25 text-xs font-extrabold shadow-lg">
-                            🔄 Switch Lens
-                        </button>
-                        <label class="ml-auto cursor-pointer px-3 py-1.5 rounded-xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold shadow-lg">
-                            📷 Photo Scan
-                            <input type="file" accept="image/*" capture="environment" onchange="scanBarcodeFromPhoto(event)" class="hidden">
-                        </label>
+
+            <div class="relative bg-black overflow-hidden">
+                <div id="scanner-feedback-banner" class="hidden"></div>
+                <video id="scanner-video" playsinline muted></video>
+                <canvas id="scanner-capture-canvas" class="hidden"></canvas>
+
+                <!-- Green Rounded Reticle Overlay -->
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <div class="w-64 h-36 rounded-2xl border-2 border-[#8fb359] shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] relative overflow-hidden">
+                        <div class="scanner-laser-line"></div>
                     </div>
                 </div>
+
+                <div id="scanner-placeholder" class="absolute inset-0 bg-stone-950/85 flex flex-col items-center justify-center p-5 text-center">
+                    <p id="scanner-status-text" class="text-xs font-semibold text-stone-200 leading-relaxed max-w-xs">Starting HD rear camera...</p>
+                </div>
+
+                <div class="absolute bottom-3 inset-x-3 z-20 flex items-center justify-between gap-2">
+                    <button type="button" id="btn-switch-camera" onclick="switchScannerCamera()" class="hidden px-3 py-1.5 rounded-xl bg-stone-900/85 text-white border border-white/25 text-xs font-extrabold">
+                        🔄 Lens
+                    </button>
+                    <label class="ml-auto cursor-pointer px-3.5 py-1.5 rounded-xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold shadow-lg flex items-center gap-1.5">
+                        <span>📷 Snap Photo</span>
+                        <input type="file" accept="image/*" capture="environment" onchange="scanBarcodeFromPhoto(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <div class="p-4 bg-[#fdfcf8] space-y-3">
                 <form onsubmit="handleManualBarcodeSubmit(event)" class="flex gap-2">
-                    <input type="text" id="manual-barcode-input" oninput="handleAutoBarcodeInput(this)" placeholder="Auto-detects USB gun or type EAN/SKU..." class="flex-1 bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3.5 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#759449]">
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold">
-                        Add Item
+                    <input type="text" id="manual-barcode-input" oninput="handleAutoBarcodeInput(this)" placeholder="Type or USB-scan EAN / SKU (e.g. 890101)..." class="flex-1 bg-[#f6f3e8] border border-[#dcd3b6] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono font-bold text-stone-900 focus:bg-white focus:outline-none">
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold">
+                        Submit
                     </button>
                 </form>
-                <p class="text-[11px] text-stone-500 text-center">Hold barcode 12–18 cm from camera, or tap <strong>Photo Scan</strong> / type code above.</p>
+                <div class="pt-1 border-t border-[#efe9d6]">
+                    <span class="block text-[10px] font-extrabold uppercase tracking-wider text-stone-400 mb-1.5">Quick Tap SKU Barcodes</span>
+                    <div id="scanner-quick-chips" class="flex flex-wrap gap-1.5"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -984,6 +972,7 @@
                         <div class="flex gap-1.5">
                             <input type="text" id="edit-sku-barcode" required onkeydown="handleSkuBarcodeKeydown(event)" placeholder="Scan or type..." class="w-full bg-[#f6f3e8] border border-[#e2dac3] rounded-xl px-3 py-2 text-xs font-mono font-bold">
                             <button type="button" onclick="openInventoryBarcodeScanner()" class="px-2.5 py-2 rounded-xl bg-[#2f3b22] text-white text-xs font-bold">Scan</button>
+                            <button type="button" onclick="fetchProductDetailsByBarcode()" class="px-2.5 py-2 rounded-xl bg-[#759449] text-white text-xs font-bold">Fetch</button>
                             <button type="button" onclick="generateRandomBarcode()" class="px-2.5 py-2 rounded-xl bg-[#e7dec3] text-stone-800 text-xs font-bold">Auto</button>
                         </div>
                     </div>
@@ -1187,7 +1176,7 @@
         </div>
     </div>
 
-    <!-- MODAL 9: ONLINE B2B SHOP CATALOG PREVIEW (Inspired by Screenshot 5) -->
+    <!-- MODAL 9: ONLINE B2B SHOP CATALOG PREVIEW -->
     <div id="online-shop-modal" class="fixed inset-0 z-[70] hidden bg-stone-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
         <div class="bg-[#fdfcf8] rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl my-6 border border-[#e5dec9]">
             <div class="bg-gradient-to-r from-[#5a3b18] via-[#7b4f1d] to-[#9a6324] text-white p-5">
@@ -1273,6 +1262,7 @@
             {
                 invNo: 'INV-2026-8491',
                 date: '29 Nov 2026',
+                time: '19:42',
                 retailer: retailersData[0],
                 terms: 'UPI',
                 items: [
@@ -1292,7 +1282,9 @@
         let onlineShopFilter = 'all';
         let retailerEntryMode = 'select';
         let scannerTargetMode = 'pos';
-        let html5QrScanner = null;
+        let activeVideoStream = null;
+        let scanFrameRafId = null;
+        let zxingReaderInstance = null;
         let availableCameras = [];
         let activeCameraIndex = 0;
         let lastScannedCode = '';
@@ -1300,6 +1292,7 @@
         let usbInputTimer = null;
         let feedbackTimer = null;
         let scannerTorchOn = false;
+        let scannerSessionId = 0;
 
         function getFormattedToday() {
             const now = new Date();
@@ -1369,6 +1362,9 @@
             renderHistoryTable();
             renderInventoryTable();
             renderAnalyticsDashboard();
+            setTimeout(() => {
+                startInlineBillingScanner();
+            }, 300);
         });
 
         function switchTab(tabName) {
@@ -1386,27 +1382,184 @@
                 activeBtn.classList.remove('text-stone-200', 'font-medium');
             }
 
+            if (tabName === 'billing') {
+                startInlineBillingScanner();
+            } else {
+                stopInlineBillingScanner();
+            }
+
             if (tabName === 'analytics') renderAnalyticsDashboard();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function setMySalesSubTab(sub) {
+        function setMySalesSubTab(subTab) {
+            const salesSec = document.getElementById('mysales-section-sales');
+            const top50Sec = document.getElementById('mysales-section-top50');
             const btnSales = document.getElementById('subtab-btn-sales');
-            const btnTop = document.getElementById('subtab-btn-top50');
-            const secSales = document.getElementById('mysales-section-sales');
-            const secTop = document.getElementById('mysales-section-top50');
-            if (!btnSales || !btnTop || !secSales || !secTop) return;
+            const btnTop50 = document.getElementById('subtab-btn-top50');
+            if (!salesSec || !top50Sec) return;
 
-            if (sub === 'top50') {
-                btnTop.className = 'py-2 px-3 rounded-xl bg-[#e7dec3] text-stone-900 text-xs font-extrabold transition';
-                btnSales.className = 'py-2 px-3 rounded-xl text-stone-600 hover:bg-[#f6f3e8] text-xs font-bold transition';
-                secSales.classList.add('hidden');
-                secTop.classList.remove('hidden');
+            if (subTab === 'top50') {
+                salesSec.classList.add('hidden');
+                top50Sec.classList.remove('hidden');
+                if (btnTop50) btnTop50.className = 'py-3 px-3 bg-[#e2dac1] text-[#695e42] text-sm font-extrabold transition';
+                if (btnSales) btnSales.className = 'py-3 px-3 bg-white text-stone-500 hover:bg-[#f9f6ed] text-sm font-bold border-r border-[#e5dec9] transition';
             } else {
-                btnSales.className = 'py-2 px-3 rounded-xl bg-[#e7dec3] text-stone-900 text-xs font-extrabold transition';
-                btnTop.className = 'py-2 px-3 rounded-xl text-stone-600 hover:bg-[#f6f3e8] text-xs font-bold transition';
-                secTop.classList.add('hidden');
-                secSales.classList.remove('hidden');
+                top50Sec.classList.add('hidden');
+                salesSec.classList.remove('hidden');
+                if (btnSales) btnSales.className = 'py-3 px-3 bg-[#e2dac1] text-[#695e42] text-sm font-extrabold border-r border-[#e5dec9] transition';
+                if (btnTop50) btnTop50.className = 'py-3 px-3 bg-white text-stone-600 hover:bg-[#f9f6ed] text-sm font-extrabold transition';
+            }
+        }
+
+        function setShopTabFilter(val) {
+            const sel = document.getElementById('inventory-stock-filter');
+            if (sel) sel.value = val;
+            renderInventoryTable();
+        }
+
+        function toggleLowStockQuickFilter() {
+            const sel = document.getElementById('inventory-stock-filter');
+            const pill = document.getElementById('floating-low-stock-pill');
+            if (!sel) return;
+            const nextVal = sel.value === 'low' ? 'all' : 'low';
+            sel.value = nextVal;
+            if (pill) {
+                pill.className = nextVal === 'low'
+                    ? 'lg:hidden fixed bottom-[76px] right-3 z-30 px-3.5 py-2 rounded-t-2xl rounded-bl-2xl bg-[#ca8a24] text-white shadow-lg text-xs font-extrabold flex items-center gap-1.5'
+                    : 'lg:hidden fixed bottom-[76px] right-3 z-30 px-3.5 py-2 rounded-t-2xl rounded-bl-2xl bg-white border border-[#e2dac3] shadow-lg text-stone-700 text-xs font-extrabold flex items-center gap-1.5';
+            }
+            renderInventoryTable();
+            showToast(nextVal === 'low' ? 'Showing Low Stock items' : 'Showing all shop items');
+        }
+
+        let inlineStream = null;
+        let inlineRafId = null;
+        let inlineTorchOn = false;
+        let inlineCamIndex = 0;
+
+        function ensureInlineScannerActive() {
+            if (!inlineStream) {
+                startInlineBillingScanner();
+            }
+        }
+
+        function stopInlineBillingScanner() {
+            if (inlineRafId) {
+                cancelAnimationFrame(inlineRafId);
+                inlineRafId = null;
+            }
+            if (inlineStream) {
+                try { inlineStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+                inlineStream = null;
+            }
+            const videoEl = document.getElementById('inline-scanner-video');
+            if (videoEl) {
+                try { videoEl.pause(); } catch (e) {}
+                videoEl.srcObject = null;
+            }
+            const overlay = document.getElementById('inline-cam-overlay');
+            const liveCtrl = document.getElementById('inline-cam-live-controls');
+            if (overlay) overlay.classList.remove('hidden');
+            if (liveCtrl) liveCtrl.classList.add('hidden');
+        }
+
+        async function switchInlineCamera() {
+            if (availableCameras.length <= 1) return;
+            inlineCamIndex = (inlineCamIndex + 1) % availableCameras.length;
+            await startInlineBillingScanner();
+        }
+
+        async function toggleInlineScannerTorch() {
+            try {
+                if (!inlineStream) return;
+                const track = inlineStream.getVideoTracks()[0];
+                if (!track) return;
+                inlineTorchOn = !inlineTorchOn;
+                await track.applyConstraints({ advanced: [{ torch: inlineTorchOn }] });
+                showToast(inlineTorchOn ? 'Flashlight ON' : 'Flashlight OFF');
+            } catch (e) {
+                showToast('Flashlight unavailable on this lens', 'error');
+            }
+        }
+
+        async function startInlineBillingScanner() {
+            const videoEl = document.getElementById('inline-scanner-video');
+            const overlay = document.getElementById('inline-cam-overlay');
+            const liveCtrl = document.getElementById('inline-cam-live-controls');
+            const statusEl = document.getElementById('inline-cam-status');
+            if (!videoEl || !navigator.mediaDevices?.getUserMedia) return;
+
+            stopInlineBillingScanner();
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                availableCameras = devices.filter(d => d.kind === 'videoinput');
+                const backIdx = availableCameras.findIndex(c => /back|rear|environment/i.test(c.label));
+                if (backIdx >= 0 && inlineCamIndex === 0) inlineCamIndex = backIdx;
+
+                const chosen = availableCameras[inlineCamIndex];
+                const constraints = chosen && chosen.deviceId
+                    ? { deviceId: { exact: chosen.deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+                    : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } };
+
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: constraints });
+                inlineStream = stream;
+                videoEl.srcObject = stream;
+                await videoEl.play();
+
+                if (overlay) overlay.classList.add('hidden');
+                if (liveCtrl) liveCtrl.classList.remove('hidden');
+                if (statusEl) statusEl.textContent = 'Live camera scanning active';
+
+                const nativeDetector = ('BarcodeDetector' in window)
+                    ? new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'itf', 'qr_code'] })
+                    : null;
+                const zxingReader = (typeof ZXing !== 'undefined' && ZXing.BrowserMultiFormatReader)
+                    ? new ZXing.BrowserMultiFormatReader()
+                    : null;
+                const canvas = document.getElementById('inline-scanner-canvas');
+                const ctx = canvas ? canvas.getContext('2d', { willReadFrequently: true }) : null;
+                let lastTick = 0;
+                let busy = false;
+
+                const loop = async (now) => {
+                    if (!inlineStream) return;
+                    if (!busy && now - lastTick > 140 && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+                        lastTick = now;
+                        busy = true;
+                        try {
+                            if (nativeDetector) {
+                                const codes = await nativeDetector.detect(videoEl);
+                                if (codes && codes.length > 0 && codes[0].rawValue) {
+                                    scannerTargetMode = 'pos';
+                                    processScannedCode(codes[0].rawValue, true);
+                                    busy = false;
+                                    inlineRafId = requestAnimationFrame(loop);
+                                    return;
+                                }
+                            }
+                            if (zxingReader && canvas && ctx) {
+                                const scale = Math.min(1, 640 / Math.max(videoEl.videoWidth, videoEl.videoHeight));
+                                canvas.width = Math.round(videoEl.videoWidth * scale);
+                                canvas.height = Math.round(videoEl.videoHeight * scale);
+                                ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+                                const lum = new ZXing.HTMLCanvasElementLuminanceSource(canvas);
+                                const bin = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));
+                                const res = zxingReader.decodeBitmap(bin);
+                                if (res && res.getText()) {
+                                    scannerTargetMode = 'pos';
+                                    processScannedCode(res.getText(), true);
+                                }
+                            }
+                        } catch (e) {} finally {
+                            busy = false;
+                        }
+                    }
+                    if (inlineStream) inlineRafId = requestAnimationFrame(loop);
+                };
+                inlineRafId = requestAnimationFrame(loop);
+            } catch (err) {
+                if (statusEl) statusEl.textContent = 'Tap camera or Snap Barcode Photo';
             }
         }
 
@@ -1474,7 +1627,6 @@
             if (!grid) return;
             const query = (document.getElementById('product-search')?.value || '').trim().toLowerCase();
 
-            // Hidden on Create B2B Tax Invoice screen until actively searched
             if (!query) {
                 grid.innerHTML = '';
                 grid.classList.add('hidden');
@@ -1495,7 +1647,7 @@
 
             if (filtered.length === 0) {
                 grid.innerHTML = `
-                    <div class="col-span-full py-8 text-center bg-[#fdfcf8] rounded-2xl border border-[#e5dec9]">
+                    <div class="col-span-full py-6 text-center bg-[#fdfcf8] rounded-2xl border border-[#e5dec9]">
                         <p class="text-sm font-bold text-stone-700">No matching wholesale SKU found</p>
                         <p class="text-xs text-stone-400 mt-1">Try another search term or tap Loose Item.</p>
                     </div>
@@ -1784,11 +1936,13 @@
             const grandTotal = Math.max(0, subtotal + totalGst - discount);
             const netProfit = Math.max(0, totalProfit - discount);
             const liveDate = getFormattedToday();
+            const liveTime = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
             const liveYear = new Date().getFullYear();
 
             const invObj = {
                 invNo: `INV-${liveYear}-${invoiceCounter++}`,
                 date: liveDate,
+                time: liveTime,
                 retailer: retailer,
                 terms: terms,
                 items: JSON.parse(JSON.stringify(cart)),
@@ -1902,18 +2056,18 @@
                     </td>
                     <td class="py-3 px-4 text-right">
                         <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
-                            <button onclick="selectRetailerForBilling(${idx})" class="px-2.5 py-1.5 rounded-xl bg-[#eef4e4] hover:bg-[#dce8c8] text-[#516a2e] text-xs font-extrabold transition">
+                            <button type="button" onclick="selectRetailerForBilling(${idx})" class="px-2.5 py-1.5 rounded-xl bg-[#eef4e4] hover:bg-[#dce8c8] text-[#516a2e] text-xs font-extrabold transition">
                                 Make Bill
                             </button>
                             ${r.due > 0 ? `
-                            <button onclick="openGotMoneyModal(${idx})" class="px-3 py-1.5 rounded-xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold transition">
+                            <button type="button" onclick="openGotMoneyModal(${idx})" class="px-3 py-1.5 rounded-xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold transition">
                                 Got money
                             </button>
-                            <button onclick="sendUdhaarWhatsAppReminder(${idx})" class="px-2.5 py-1.5 rounded-xl bg-[#e7dec3] hover:bg-[#dcd0ad] text-stone-800 text-xs font-extrabold transition">
+                            <button type="button" onclick="sendUdhaarWhatsAppReminder(${idx})" class="px-2.5 py-1.5 rounded-xl bg-[#e7dec3] hover:bg-[#dcd0ad] text-stone-800 text-xs font-extrabold transition">
                                 WhatsApp
                             </button>
                             ` : ''}
-                            <button onclick="openRemoveRetailerModal(${idx})" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
+                            <button type="button" onclick="openRemoveRetailerModal(${idx})" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
                                 Remove
                             </button>
                         </div>
@@ -1987,7 +2141,7 @@
                     <td data-label="Payment Mode" class="py-3 px-4 text-xs font-bold text-stone-600">${inv.terms}</td>
                     <td data-label="Total Amount" class="py-3 px-4 font-black text-stone-900">₹${inv.total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
                     <td class="py-3 px-4 text-right">
-                        <button onclick="openInvoicePreview(invoiceHistory[${idx}])" class="px-3 py-1.5 rounded-xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold transition">
+                        <button type="button" onclick="openInvoicePreview(invoiceHistory[${idx}])" class="px-3 py-1.5 rounded-xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold transition">
                             View / Print
                         </button>
                     </td>
@@ -2041,16 +2195,15 @@
                 return `
                 <tr class="hover:bg-[#f9f6ed]">
                     <td class="py-3 px-4">
-                        <div class="flex items-center gap-3">
-                            <img src="${imgSrc}" alt="${p.name}" onerror="this.src='${fallbackImg}'" class="w-12 h-12 rounded-xl object-cover border border-stone-200 bg-white flex-shrink-0">
-                            <div>
-                                <div class="flex items-center gap-1.5">
-                                    <span class="px-1.5 py-0.5 rounded bg-[#eef4e4] text-[#516a2e] text-[10px] font-extrabold">${p.brand || 'Wholesale'}</span>
-                                    <span class="text-[10px] font-mono text-stone-400">${p.id}</span>
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <img src="${imgSrc}" alt="${p.name}" onerror="this.src='${fallbackImg}'" class="w-12 h-12 rounded-xl object-cover border border-stone-200 bg-white flex-shrink-0">
+                                <div class="min-w-0">
+                                    <p class="font-extrabold text-stone-800 truncate">${p.name}</p>
+                                    <p class="text-xs font-semibold ${p.stock > 50 ? 'text-stone-400' : 'text-rose-600'} mt-0.5">${p.stock} piece <span class="font-mono text-[10px] text-stone-400">• ${p.barcode}</span></p>
                                 </div>
-                                <p class="font-extrabold text-stone-800 mt-0.5">${p.name}</p>
-                                <p class="text-[11px] text-stone-400 font-mono">BAR: ${p.barcode}</p>
                             </div>
+                            <span class="text-sm font-black text-stone-900 flex-shrink-0">₹${t1}</span>
                         </div>
                     </td>
                     <td data-label="Bay & HSN" class="py-3 px-4 text-xs">
@@ -2075,14 +2228,14 @@
                     </td>
                     <td class="py-3 px-4 text-right">
                         <div class="inline-flex items-center gap-1.5">
-                            <button onclick="openPutStockModal(${idx})" class="px-2.5 py-1.5 rounded-xl bg-[#ca8a24] hover:bg-[#b37618] text-white text-xs font-extrabold transition">
-                                + Add stock
+                            <button type="button" onclick="openPutStockModal(${idx})" class="px-2.5 py-1.5 rounded-xl bg-[#ca8a24] hover:bg-[#b37618] text-white text-xs font-extrabold transition">
+                                + Stock
                             </button>
-                            <button onclick="openInventoryModal(${idx})" class="px-3 py-1.5 rounded-xl bg-[#f1ece0] hover:bg-[#e7dec3] text-stone-800 text-xs font-bold transition">
+                            <button type="button" onclick="openInventoryModal(${idx})" class="px-2.5 py-1.5 rounded-xl bg-[#f1ece0] hover:bg-[#e7dec3] text-stone-700 text-xs font-bold transition">
                                 Edit
                             </button>
-                            <button onclick="deleteInventoryItem(${idx})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition" title="Delete SKU">
-                                ✕
+                            <button type="button" onclick="deleteInventoryItem(${idx})" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
+                                Del
                             </button>
                         </div>
                     </td>
@@ -2352,7 +2505,70 @@
             if (e.key === 'Enter') {
                 e.preventDefault();
                 playBeep(false);
+                fetchProductDetailsByBarcode();
                 document.getElementById('edit-sku-name').focus();
+            }
+        }
+
+        async function fetchProductDetailsByBarcode(codeOverride = null) {
+            const rawCode = (codeOverride || document.getElementById('edit-sku-barcode')?.value || '').trim();
+            if (!rawCode) {
+                showToast('Enter or scan a barcode first!', 'error');
+                return;
+            }
+            const cleanCode = rawCode.replace(/\s+/g, '');
+
+            const localMatch = productsData.find(p => p.barcode.trim().toUpperCase() === cleanCode.toUpperCase());
+            if (localMatch) {
+                if (!document.getElementById('edit-sku-brand').value) document.getElementById('edit-sku-brand').value = localMatch.brand || '';
+                if (!document.getElementById('edit-sku-name').value) document.getElementById('edit-sku-name').value = localMatch.name || '';
+                if (localMatch.wt && !document.getElementById('edit-sku-wt').value) document.getElementById('edit-sku-wt').value = localMatch.wt;
+                if (localMatch.image && currentSkuPhotos.length === 0) {
+                    currentSkuPhotos = [localMatch.image];
+                    renderSkuPhotoThumbnails();
+                }
+                showToast(`Loaded existing SKU details for ${cleanCode}`);
+                return;
+            }
+
+            showToast(`Looking up barcode ${cleanCode}...`);
+            try {
+                const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanCode)}.json`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.status === 1 && data.product) {
+                        const prod = data.product;
+                        const brandName = (prod.brands || '').split(',')[0].trim();
+                        const prodTitle = prod.product_name_en || prod.product_name || prod.generic_name || '';
+                        const qtyLabel = prod.quantity ? ` (${prod.quantity})` : '';
+                        const fullTitle = prodTitle ? `${prodTitle}${qtyLabel}` : '';
+                        const imgUrl = prod.image_front_small_url || prod.image_front_url || prod.image_url || '';
+
+                        if (brandName) document.getElementById('edit-sku-brand').value = brandName;
+                        if (fullTitle) document.getElementById('edit-sku-name').value = fullTitle;
+
+                        if (prod.quantity) {
+                            const wtMatch = String(prod.quantity).match(/([\d.]+)\s*(kg|g|l|ml)/i);
+                            if (wtMatch) {
+                                let num = parseFloat(wtMatch[1]);
+                                const unit = wtMatch[2].toLowerCase();
+                                if (unit === 'g' || unit === 'ml') num = Number((num / 1000).toFixed(3));
+                                if (num > 0) document.getElementById('edit-sku-wt').value = num;
+                            }
+                        }
+
+                        if (imgUrl) {
+                            currentSkuPhotos = [imgUrl];
+                            renderSkuPhotoThumbnails();
+                        }
+                        playBeep(false);
+                        showToast(`Auto-filled: ${fullTitle || brandName || cleanCode}`);
+                        return;
+                    }
+                }
+                showToast(`Barcode ${cleanCode} captured—enter product name & rate.`, 'success');
+            } catch (err) {
+                showToast(`Barcode ${cleanCode} captured—enter product details.`, 'success');
             }
         }
 
@@ -2361,12 +2577,22 @@
             if (!banner) return;
             clearTimeout(feedbackTimer);
             banner.textContent = text;
-            banner.className = `absolute inset-x-4 top-12 px-3 py-2 rounded-xl text-xs font-extrabold text-center shadow-lg ${
+            banner.className = `absolute inset-x-4 top-3 z-20 px-3.5 py-2 rounded-xl text-xs font-extrabold text-center shadow-xl ${
                 isError ? 'bg-rose-600 text-white' : 'bg-[#759449] text-white'
             }`;
             feedbackTimer = setTimeout(() => {
                 banner.classList.add('hidden');
             }, 2200);
+        }
+
+        function renderScannerQuickChips() {
+            const wrap = document.getElementById('scanner-quick-chips');
+            if (!wrap) return;
+            wrap.innerHTML = productsData.slice(0, 6).map(p => `
+                <button type="button" onclick="processScannedCode('${p.barcode}', false)" class="px-2.5 py-1 rounded-lg bg-[#f6f3e8] hover:bg-[#e7dec3] active:scale-95 border border-[#e2dac3] text-[11px] font-bold text-stone-700 transition">
+                    <span class="font-mono text-[#516a2e]">${p.barcode}</span> • ${(p.brand || p.name).slice(0, 10)}
+                </button>
+            `).join('');
         }
 
         function processScannedCode(code, isAuto = false) {
@@ -2383,8 +2609,8 @@
             if (scannerTargetMode === 'inventory') {
                 playBeep(false);
                 document.getElementById('edit-sku-barcode').value = cleanCode;
-                showToast(`Captured barcode: ${cleanCode}`);
                 closeBarcodeScanner();
+                fetchProductDetailsByBarcode(cleanCode);
                 return true;
             }
 
@@ -2415,7 +2641,7 @@
                 return true;
             } else {
                 playBeep(true);
-                showScannerBanner(`✕ Invalid Barcode (${cleanCode}) — Not in Shop!`, true);
+                showScannerBanner(`✕ Barcode (${cleanCode}) not in catalog`, true);
                 return false;
             }
         }
@@ -2455,16 +2681,37 @@
             const file = event.target.files?.[0];
             if (!file) return;
             try {
+                if ('BarcodeDetector' in window) {
+                    const detector = new BarcodeDetector({
+                        formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'itf', 'qr_code']
+                    });
+                    const bitmap = await createImageBitmap(file);
+                    const codes = await detector.detect(bitmap);
+                    if (codes && codes.length > 0 && codes[0].rawValue) {
+                        processScannedCode(codes[0].rawValue, false);
+                        event.target.value = '';
+                        return;
+                    }
+                }
                 if (typeof Html5Qrcode !== 'undefined') {
-                    const fileScanner = new Html5Qrcode('html5-barcode-reader');
-                    const decodedText = await fileScanner.scanFile(file, true);
+                    const tempDivId = 'temp-photo-qr-reader';
+                    let tempDiv = document.getElementById(tempDivId);
+                    if (!tempDiv) {
+                        tempDiv = document.createElement('div');
+                        tempDiv.id = tempDivId;
+                        tempDiv.style.display = 'none';
+                        document.body.appendChild(tempDiv);
+                    }
+                    const fileScanner = new Html5Qrcode(tempDivId);
+                    const decodedText = await fileScanner.scanFile(file, false);
+                    fileScanner.clear();
                     if (decodedText) {
                         processScannedCode(decodedText, false);
                         event.target.value = '';
                         return;
                     }
                 }
-                showToast('Could not read barcode from photo. Try clearer lighting.', 'error');
+                showToast('Could not read barcode from photo. Try closer shot or type code.', 'error');
             } catch (err) {
                 showToast('No barcode detected in photo—try closer shot or type code.', 'error');
             }
@@ -2473,13 +2720,15 @@
 
         async function toggleScannerTorch() {
             try {
-                if (!html5QrScanner) return;
+                if (!activeVideoStream) return;
+                const track = activeVideoStream.getVideoTracks()[0];
+                if (!track) return;
                 scannerTorchOn = !scannerTorchOn;
-                await html5QrScanner.applyVideoConstraints({
+                await track.applyConstraints({
                     advanced: [{ torch: scannerTorchOn }]
                 });
                 const btn = document.getElementById('btn-scanner-torch');
-                if (btn) btn.textContent = scannerTorchOn ? '🔦 Flash ON' : '🔦 Flash';
+                if (btn) btn.textContent = scannerTorchOn ? '🔦 ON' : '🔦 Flash';
             } catch (e) {
                 scannerTorchOn = false;
                 showToast('Flashlight not supported on this lens', 'error');
@@ -2489,75 +2738,158 @@
         async function switchScannerCamera() {
             if (availableCameras.length <= 1) return;
             activeCameraIndex = (activeCameraIndex + 1) % availableCameras.length;
-            await startHtml5CameraByIndex(activeCameraIndex);
+            const session = ++scannerSessionId;
+            await startLiveVideoScanner(activeCameraIndex, session);
         }
 
-        async function startHtml5CameraByIndex(camIdx) {
-            const placeholder = document.getElementById('scanner-placeholder');
-            const statusText = document.getElementById('scanner-status-text');
-            const torchBtn = document.getElementById('btn-scanner-torch');
-
-            if (html5QrScanner) {
-                try {
-                    if (html5QrScanner.isScanning) {
-                        await html5QrScanner.stop();
-                    }
-                    html5QrScanner.clear();
-                } catch (e) {}
+        function stopAndClearScannerInstance() {
+            if (scanFrameRafId) {
+                cancelAnimationFrame(scanFrameRafId);
+                scanFrameRafId = null;
             }
+            if (zxingReaderInstance) {
+                try { zxingReaderInstance.reset(); } catch (e) {}
+                zxingReaderInstance = null;
+            }
+            if (activeVideoStream) {
+                try {
+                    activeVideoStream.getTracks().forEach(track => track.stop());
+                } catch (e) {}
+                activeVideoStream = null;
+            }
+            const videoEl = document.getElementById('scanner-video');
+            if (videoEl) {
+                try { videoEl.pause(); } catch (e) {}
+                videoEl.srcObject = null;
+            }
+        }
 
-            html5QrScanner = new Html5Qrcode('html5-barcode-reader', {
-                verbose: false,
-                formatsToSupport: [
-                    Html5QrcodeSupportedFormats.EAN_13,
-                    Html5QrcodeSupportedFormats.EAN_8,
-                    Html5QrcodeSupportedFormats.CODE_128,
-                    Html5QrcodeSupportedFormats.CODE_39,
-                    Html5QrcodeSupportedFormats.UPC_A,
-                    Html5QrcodeSupportedFormats.UPC_E,
-                    Html5QrcodeSupportedFormats.ITF,
-                    Html5QrcodeSupportedFormats.CODABAR,
-                    Html5QrcodeSupportedFormats.QR_CODE
-                ]
-            });
+        function startContinuousVideoDecoding(videoEl, session) {
+            const nativeDetector = ('BarcodeDetector' in window)
+                ? new BarcodeDetector({
+                    formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'itf', 'codabar', 'qr_code']
+                })
+                : null;
 
-            const cameraConfig = availableCameras[camIdx]
-                ? { deviceId: { exact: availableCameras[camIdx].id } }
-                : { facingMode: 'environment' };
+            const zxingReader = (typeof ZXing !== 'undefined' && ZXing.BrowserMultiFormatReader)
+                ? new ZXing.BrowserMultiFormatReader()
+                : null;
+            zxingReaderInstance = zxingReader;
 
-            const scanConfig = {
-                fps: 15,
-                qrbox: { width: 250, height: 120 },
-                aspectRatio: 1.5,
-                disableFlip: false,
-                experimentalFeatures: {
-                    useBarCodeDetectorIfSupported: true
+            const canvas = document.getElementById('scanner-capture-canvas');
+            const ctx = canvas ? canvas.getContext('2d', { willReadFrequently: true }) : null;
+            let lastDetectTime = 0;
+            let isDetecting = false;
+
+            const scanTick = async (now) => {
+                if (session !== scannerSessionId || !activeVideoStream) return;
+
+                if (!isDetecting && now - lastDetectTime > 120 && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+                    lastDetectTime = now;
+                    isDetecting = true;
+                    try {
+                        if (nativeDetector) {
+                            const codes = await nativeDetector.detect(videoEl);
+                            if (session === scannerSessionId && codes && codes.length > 0 && codes[0].rawValue) {
+                                processScannedCode(codes[0].rawValue, true);
+                                isDetecting = false;
+                                scanFrameRafId = requestAnimationFrame(scanTick);
+                                return;
+                            }
+                        }
+
+                        if (zxingReader && canvas && ctx) {
+                            const vw = videoEl.videoWidth;
+                            const vh = videoEl.videoHeight;
+                            const scale = Math.min(1, 720 / Math.max(vw, vh));
+                            canvas.width = Math.round(vw * scale);
+                            canvas.height = Math.round(vh * scale);
+                            ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+
+                            const luminanceSource = new ZXing.HTMLCanvasElementLuminanceSource(canvas);
+                            const binaryBitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(luminanceSource));
+                            const result = zxingReader.decodeBitmap(binaryBitmap);
+                            if (session === scannerSessionId && result && result.getText()) {
+                                processScannedCode(result.getText(), true);
+                            }
+                        }
+                    } catch (e) {} finally {
+                        isDetecting = false;
+                    }
+                }
+
+                if (session === scannerSessionId && activeVideoStream) {
+                    scanFrameRafId = requestAnimationFrame(scanTick);
                 }
             };
 
-            await html5QrScanner.start(
-                cameraConfig,
-                scanConfig,
-                (decodedText) => {
-                    processScannedCode(decodedText, true);
-                },
-                () => {}
-            );
+            scanFrameRafId = requestAnimationFrame(scanTick);
+        }
+
+        async function startLiveVideoScanner(camIdx, session) {
+            const placeholder = document.getElementById('scanner-placeholder');
+            const torchBtn = document.getElementById('btn-scanner-torch');
+            const videoEl = document.getElementById('scanner-video');
+
+            stopAndClearScannerInstance();
+            if (session !== scannerSessionId || !videoEl) return;
+
+            const selectedDevice = availableCameras[camIdx];
+            const videoConstraints = selectedDevice && selectedDevice.deviceId
+                ? {
+                    deviceId: { exact: selectedDevice.deviceId },
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 }
+                }
+                : {
+                    facingMode: { ideal: 'environment' },
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 }
+                };
+
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio: false,
+                video: videoConstraints
+            });
+
+            if (session !== scannerSessionId) {
+                stream.getTracks().forEach(t => t.stop());
+                return;
+            }
+
+            activeVideoStream = stream;
+            videoEl.srcObject = stream;
+            videoEl.setAttribute('playsinline', 'true');
+            videoEl.muted = true;
+
+            try {
+                await videoEl.play();
+            } catch (playErr) {
+                if (session !== scannerSessionId || playErr?.name === 'AbortError') return;
+                throw playErr;
+            }
+
+            if (session !== scannerSessionId) return;
 
             if (placeholder) placeholder.classList.add('hidden');
 
             try {
-                const caps = html5QrScanner.getRunningTrackCapabilities?.();
+                const track = stream.getVideoTracks()[0];
+                const caps = track?.getCapabilities?.();
                 if (caps && caps.torch && torchBtn) {
                     torchBtn.classList.remove('hidden');
                 } else if (torchBtn) {
                     torchBtn.classList.add('hidden');
                 }
             } catch (e) {}
+
+            startContinuousVideoDecoding(videoEl, session);
         }
 
         async function openBarcodeScanner(mode = 'pos') {
-            await closeBarcodeScanner();
+            stopInlineBillingScanner();
+            const session = ++scannerSessionId;
+            stopAndClearScannerInstance();
             scannerTargetMode = mode;
             lastScannedCode = '';
             scannerTorchOn = false;
@@ -2567,63 +2899,68 @@
             const statusText = document.getElementById('scanner-status-text');
             const switchBtn = document.getElementById('btn-switch-camera');
             const torchBtn = document.getElementById('btn-scanner-torch');
+            const subtitleEl = document.getElementById('scanner-mode-subtitle');
 
+            if (subtitleEl) {
+                subtitleEl.textContent = mode === 'inventory'
+                    ? 'Scan product barcode to auto-fill Name & Photo'
+                    : (mode === 'putstock' ? 'Scan item barcode to add shelf stock' : 'Point camera at product EAN / UPC barcode');
+            }
+
+            renderScannerQuickChips();
             modal.classList.remove('hidden');
             if (placeholder) placeholder.classList.remove('hidden');
-            if (statusText) statusText.textContent = 'Starting rear camera scanner...';
+            if (statusText) statusText.textContent = 'Starting HD rear camera...';
             if (torchBtn) {
                 torchBtn.classList.add('hidden');
                 torchBtn.textContent = '🔦 Flash';
             }
             if (switchBtn) switchBtn.classList.add('hidden');
 
-            setTimeout(() => document.getElementById('manual-barcode-input')?.focus(), 120);
-
             try {
-                if (typeof Html5Qrcode === 'undefined') {
-                    throw new Error('Scanner library loading');
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Camera API unavailable');
                 }
 
-                availableCameras = await Html5Qrcode.getCameras();
-                if (!availableCameras || availableCameras.length === 0) {
-                    throw new Error('No camera found');
+                await startLiveVideoScanner(0, session);
+                if (session !== scannerSessionId) return;
+
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                if (session !== scannerSessionId) return;
+                availableCameras = devices.filter(d => d.kind === 'videoinput');
+
+                if (availableCameras.length > 1) {
+                    if (switchBtn) switchBtn.classList.remove('hidden');
+                    const backIdx = availableCameras.findIndex(c => /back|rear|environment/i.test(c.label));
+                    if (backIdx > 0 && backIdx !== activeCameraIndex) {
+                        activeCameraIndex = backIdx;
+                        await startLiveVideoScanner(activeCameraIndex, session);
+                    }
                 }
-
-                const backIdx = availableCameras.findIndex(c => /back|rear|environment/i.test(c.label));
-                activeCameraIndex = backIdx >= 0 ? backIdx : availableCameras.length - 1;
-
-                if (availableCameras.length > 1 && switchBtn) {
-                    switchBtn.classList.remove('hidden');
-                }
-
-                await startHtml5CameraByIndex(activeCameraIndex);
             } catch (err) {
+                if (session !== scannerSessionId || err?.name === 'AbortError') return;
                 if (placeholder) placeholder.classList.remove('hidden');
                 if (statusText) {
-                    statusText.textContent = 'Camera blocked or unavailable. Tap "Photo Scan" or type barcode below.';
+                    statusText.textContent = 'Camera blocked in this preview frame—open your GitHub HTTPS link on mobile for live video, or tap "Snap Photo" / Quick SKU chips below.';
                 }
             }
         }
 
-        async function closeBarcodeScanner() {
+        function closeBarcodeScanner() {
+            scannerSessionId++;
             const modal = document.getElementById('barcode-modal');
             if (modal) modal.classList.add('hidden');
             scannerTorchOn = false;
 
-            if (html5QrScanner) {
-                try {
-                    if (html5QrScanner.isScanning) {
-                        await html5QrScanner.stop();
-                    }
-                    html5QrScanner.clear();
-                } catch (e) {}
-                html5QrScanner = null;
-            }
+            stopAndClearScannerInstance();
 
-            const readerEl = document.getElementById('html5-barcode-reader');
-            if (readerEl) readerEl.innerHTML = '';
             const placeholder = document.getElementById('scanner-placeholder');
             if (placeholder) placeholder.classList.remove('hidden');
+
+            const billingTab = document.getElementById('tab-billing');
+            if (billingTab && !billingTab.classList.contains('hidden')) {
+                startInlineBillingScanner();
+            }
         }
 
         function openInventoryBarcodeScanner() {
@@ -2705,7 +3042,6 @@
             renderAnalyticsDashboard();
         };
 
-        // Loose Item Calculator
         function openLooseItemModal() {
             document.getElementById('loose-item-name').value = '';
             document.getElementById('loose-item-qty').value = '1';
@@ -2748,7 +3084,6 @@
             showToast(`Added ${name} (${qty} ${unit})`);
         }
 
-        // WhatsApp & Udhaar Functions
         function shareCurrentCartWhatsApp() {
             if (cart.length === 0) {
                 showToast('Add items to bill first!', 'error');
@@ -2808,7 +3143,6 @@
             showToast(`Got ₹${received.toLocaleString('en-IN')} from ${r.shop}!`);
         }
 
-        // Sales & Profit Analytics + Top 50 Best Selling Items
         function renderAnalyticsDashboard() {
             const todayStr = getFormattedToday();
             let todaySales = 0;
@@ -2866,21 +3200,23 @@
             const listEl = document.getElementById('profit-bills-list');
             if (listEl) {
                 listEl.innerHTML = invoiceHistory.map((inv, idx) => {
-                    const invProfit = typeof inv.profit === 'number'
-                        ? inv.profit
-                        : inv.items.reduce((sum, it) => sum + ((it.rate - (it.cost || Math.round(it.rate * 0.88))) * it.qty), 0);
+                    const timeStr = inv.time || '19:42';
+                    const modeLabel = inv.terms === 'UPI' ? 'Online' : (inv.terms.includes('Udhaar') ? 'Udhaar' : inv.terms);
                     return `
-                    <div onclick="openInvoicePreview(invoiceHistory[${idx}])" class="p-3.5 hover:bg-[#f9f6ed] cursor-pointer flex items-center justify-between gap-3">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-extrabold text-stone-900">${inv.invNo}</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${inv.terms.includes('Udhaar') ? 'bg-rose-100 text-rose-700' : (inv.terms === 'Cash' ? 'bg-amber-100 text-[#9c6311]' : 'bg-[#eef4e4] text-[#516a2e]')}">${inv.terms === 'UPI' ? 'Online' : inv.terms}</span>
-                            </div>
-                            <p class="text-xs font-bold text-stone-700 mt-0.5">${inv.retailer.shop} • <span class="text-stone-400 font-normal">${inv.items.length} Items</span></p>
+                    <div onclick="openInvoicePreview(invoiceHistory[${idx}])" class="px-4 py-3 hover:bg-[#f9f6ed] cursor-pointer flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-sm font-extrabold text-stone-800 font-mono">${timeStr}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${inv.terms.includes('Udhaar') ? 'bg-rose-100 text-rose-700' : (inv.terms === 'Cash' ? 'bg-amber-100 text-[#9c6311]' : 'bg-[#eef4e4] text-[#516a2e]')}">${modeLabel}</span>
                         </div>
-                        <div class="text-right">
-                            <p class="text-sm font-black text-stone-900">₹${Math.round(inv.total).toLocaleString('en-IN')}</p>
-                            <p class="text-[11px] font-extrabold text-[#65833b]">Profit: ₹${Math.round(invProfit).toLocaleString('en-IN')}</p>
+                        <div class="flex items-center gap-4">
+                            <span class="text-xs font-semibold text-stone-500">${inv.items.length} Items</span>
+                            <span class="text-sm font-black text-stone-900">₹${Number.isInteger(inv.total) ? inv.total : inv.total.toFixed(1)}</span>
+                            <span class="w-7 h-7 rounded-full bg-[#eef4e4] text-[#759449] flex items-center justify-center">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+                                    <circle cx="12" cy="12" r="3"/>
+                                </svg>
+                            </span>
                         </div>
                     </div>
                     `;
