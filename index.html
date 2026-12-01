@@ -72,6 +72,16 @@
         .pb-safe {
             padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
         }
+        .pt-safe {
+            padding-top: max(0.65rem, env(safe-area-inset-top));
+        }
+        /* Hide default browser video play icon placeholder on Android WebView */
+        video::-webkit-media-controls,
+        video::-webkit-media-controls-start-playback-button,
+        video::-webkit-media-controls-panel {
+            display: none !important;
+            -webkit-appearance: none;
+        }
         .shop-bg-pattern {
             background-color: #ebe6d5;
             background-image: radial-gradient(#dcd3b6 1px, transparent 1px);
@@ -205,7 +215,7 @@
         <main class="flex-1 flex flex-col min-w-0">
 
             <!-- Top Store Header Bar -->
-            <header class="sticky top-0 z-30 bg-[#fdfcf8]/95 backdrop-blur-md border-b border-[#e5dec9] px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <header class="sticky top-0 z-30 bg-[#fdfcf8]/95 backdrop-blur-md border-b border-[#e5dec9] px-3.5 pb-2.5 pt-safe flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="h-10 w-16 rounded-xl bg-white border border-[#e2dac3] flex items-center justify-center flex-shrink-0 overflow-hidden px-1.5 py-1 shadow-2xs">
                         <img src="Black_and_White_Minimalist_Monogram_Personal_Logo-removebg-preview.png" alt="Apnamart24 B2B Logo" onerror="this.onerror=null; this.src='icon-192.png'; this.onerror=function(){this.style.display='none'; this.nextElementSibling.classList.remove('hidden');};" class="w-full h-full object-contain">
@@ -277,7 +287,7 @@
 
                     <!-- Live Camera Viewport -->
                     <div onclick="ensureInlineScannerActive()" class="relative w-full h-52 bg-[#11100f] overflow-hidden flex items-center justify-center cursor-pointer select-none">
-                        <video id="inline-scanner-video" class="w-full h-full object-cover" playsinline muted></video>
+                        <video id="inline-scanner-video" class="w-full h-full object-cover" autoplay playsinline muted disablepictureinpicture></video>
                         <canvas id="inline-scanner-canvas" class="hidden"></canvas>
 
                         <!-- Rounded Green Scan Box -->
@@ -288,9 +298,9 @@
                         </div>
 
                         <!-- Camera Overlay Controls -->
-                        <div id="inline-cam-overlay" class="absolute inset-0 flex flex-col items-center justify-center bg-black/55 backdrop-blur-[1px] gap-2 p-3 text-center">
-                            <button type="button" onclick="event.stopPropagation(); startInlineBillingScanner();" class="px-4 py-2 rounded-2xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold shadow-lg flex items-center gap-2 transition">
-                                <span>📷 Start Live Camera</span>
+                        <div id="inline-cam-overlay" class="absolute inset-0 flex flex-col items-center justify-center bg-[#151412]/90 gap-2.5 p-3 text-center">
+                            <button type="button" onclick="event.stopPropagation(); startInlineBillingScanner();" class="px-4 py-2.5 rounded-2xl bg-[#759449] hover:bg-[#65833b] text-white text-xs font-extrabold shadow-lg flex items-center gap-2 transition">
+                                <span>📷 Tap to Start Camera Scan</span>
                             </button>
                             <div class="flex items-center gap-2">
                                 <label onclick="event.stopPropagation()" class="cursor-pointer px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold border border-white/20">
@@ -298,7 +308,7 @@
                                     <input type="file" accept="image/*" capture="environment" onchange="scanBarcodeFromPhoto(event)" class="hidden">
                                 </label>
                                 <button type="button" onclick="event.stopPropagation(); openBarcodeScanner('pos');" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-amber-200 text-[11px] font-bold border border-white/20">
-                                    Full Screen
+                                    Manual / Chips
                                 </button>
                             </div>
                         </div>
@@ -1362,15 +1372,24 @@
             renderHistoryTable();
             renderInventoryTable();
             renderAnalyticsDashboard();
-            setTimeout(() => {
-                startInlineBillingScanner();
-            }, 300);
+            startInlineBillingScanner();
         });
+
+        // If mobile WebView blocks autoplay camera until first tap, auto-start on first touch
+        document.addEventListener('touchstart', function autoUnlockCamOnFirstTap() {
+            const billingTab = document.getElementById('tab-billing');
+            if (billingTab && !billingTab.classList.contains('hidden') && !inlineStream) {
+                startInlineBillingScanner();
+            }
+            document.removeEventListener('touchstart', autoUnlockCamOnFirstTap);
+        }, { once: true, passive: true });
 
         function switchTab(tabName) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
             const targetTab = document.getElementById(`tab-${tabName}`);
-            if (targetTab) targetTab.classList.remove('hidden');
+            if (targetTab) {
+                targetTab.classList.remove('hidden');
+            }
 
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 btn.classList.remove('bg-[#759449]', 'text-white', 'font-bold', 'shadow-sm');
@@ -1380,6 +1399,17 @@
             if (activeBtn) {
                 activeBtn.classList.add('bg-[#759449]', 'text-white', 'font-bold', 'shadow-sm');
                 activeBtn.classList.remove('text-stone-200', 'font-medium');
+            }
+
+            document.querySelectorAll('.mnav-btn').forEach(btn => {
+                btn.classList.remove('text-[#4e682a]', 'font-extrabold');
+                btn.classList.add('text-stone-500');
+            });
+            const activeMobileTab = (tabName === 'retailers' || tabName === 'history') ? 'analytics' : tabName;
+            const activeMobileBtn = document.getElementById(`mnav-${activeMobileTab}`);
+            if (activeMobileBtn) {
+                activeMobileBtn.classList.remove('text-stone-500');
+                activeMobileBtn.classList.add('text-[#4e682a]', 'font-extrabold');
             }
 
             if (tabName === 'billing') {
@@ -1492,24 +1522,83 @@
 
             stopInlineBillingScanner();
             try {
-                const devices = await navigator.mediaDevices.enumerateDevices();
-                availableCameras = devices.filter(d => d.kind === 'videoinput');
-                const backIdx = availableCameras.findIndex(c => /back|rear|environment/i.test(c.label));
-                if (backIdx >= 0 && inlineCamIndex === 0) inlineCamIndex = backIdx;
+                let backDevices = [];
+                try {
+                    const allDevices = await navigator.mediaDevices.enumerateDevices();
+                    const videoInputs = allDevices.filter(d => d.kind === 'videoinput');
+                    backDevices = videoInputs.filter(d => /back|rear|environment/i.test(d.label) && !/front|user|selfie/i.test(d.label));
+                    availableCameras = backDevices.length > 0 ? backDevices : videoInputs;
+                } catch (e) {}
 
-                const chosen = availableCameras[inlineCamIndex];
-                const constraints = chosen && chosen.deviceId
-                    ? { deviceId: { exact: chosen.deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-                    : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } };
+                let stream = null;
+                if (backDevices.length > 0) {
+                    const targetCam = backDevices[inlineCamIndex % backDevices.length];
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        audio: false,
+                        video: {
+                            deviceId: { exact: targetCam.deviceId },
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        }
+                    });
+                } else {
+                    try {
+                        stream = await navigator.mediaDevices.getUserMedia({
+                            audio: false,
+                            video: {
+                                facingMode: { exact: 'environment' },
+                                width: { ideal: 1280 },
+                                height: { ideal: 720 }
+                            }
+                        });
+                    } catch (exactErr) {
+                        stream = await navigator.mediaDevices.getUserMedia({
+                            audio: false,
+                            video: {
+                                facingMode: { ideal: 'environment' },
+                                width: { ideal: 1280 },
+                                height: { ideal: 720 }
+                            }
+                        });
+                    }
+                }
 
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: constraints });
+                // If the browser still gave the front camera before permission labels unlocked, re-enumerate and switch to rear camera
+                const activeTrack = stream.getVideoTracks()[0];
+                const trackSettings = activeTrack?.getSettings?.() || {};
+                const trackLabel = activeTrack?.label || '';
+                if (trackSettings.facingMode === 'user' || /front|user|selfie/i.test(trackLabel)) {
+                    const refreshedDevices = await navigator.mediaDevices.enumerateDevices();
+                    const rearCam = refreshedDevices.find(d => d.kind === 'videoinput' && /back|rear|environment/i.test(d.label) && !/front|user|selfie/i.test(d.label));
+                    if (rearCam && rearCam.deviceId) {
+                        stream.getTracks().forEach(t => t.stop());
+                        stream = await navigator.mediaDevices.getUserMedia({
+                            audio: false,
+                            video: {
+                                deviceId: { exact: rearCam.deviceId },
+                                width: { ideal: 1280 },
+                                height: { ideal: 720 }
+                            }
+                        });
+                    }
+                }
+
                 inlineStream = stream;
                 videoEl.srcObject = stream;
+                videoEl.setAttribute('playsinline', 'true');
+                videoEl.muted = true;
                 await videoEl.play();
+
+                try {
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    const videoInputs = devices.filter(d => d.kind === 'videoinput');
+                    const rearList = videoInputs.filter(d => !/front|user|selfie/i.test(d.label));
+                    availableCameras = rearList.length > 0 ? rearList : videoInputs;
+                } catch (e) {}
 
                 if (overlay) overlay.classList.add('hidden');
                 if (liveCtrl) liveCtrl.classList.remove('hidden');
-                if (statusEl) statusEl.textContent = 'Live camera scanning active';
+                if (statusEl) statusEl.textContent = 'Rear camera scanning active';
 
                 const nativeDetector = ('BarcodeDetector' in window)
                     ? new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'itf', 'qr_code'] })
@@ -1520,25 +1609,18 @@
                 const canvas = document.getElementById('inline-scanner-canvas');
                 const ctx = canvas ? canvas.getContext('2d', { willReadFrequently: true }) : null;
                 let lastTick = 0;
-                let busy = false;
 
                 const loop = async (now) => {
                     if (!inlineStream) return;
-                    if (!busy && now - lastTick > 140 && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+                    if (now - lastTick > 160 && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
                         lastTick = now;
-                        busy = true;
                         try {
                             if (nativeDetector) {
                                 const codes = await nativeDetector.detect(videoEl);
                                 if (codes && codes.length > 0 && codes[0].rawValue) {
-                                    scannerTargetMode = 'pos';
                                     processScannedCode(codes[0].rawValue, true);
-                                    busy = false;
-                                    inlineRafId = requestAnimationFrame(loop);
-                                    return;
                                 }
-                            }
-                            if (zxingReader && canvas && ctx) {
+                            } else if (zxingReader && canvas && ctx) {
                                 const scale = Math.min(1, 640 / Math.max(videoEl.videoWidth, videoEl.videoHeight));
                                 canvas.width = Math.round(videoEl.videoWidth * scale);
                                 canvas.height = Math.round(videoEl.videoHeight * scale);
@@ -1547,13 +1629,10 @@
                                 const bin = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));
                                 const res = zxingReader.decodeBitmap(bin);
                                 if (res && res.getText()) {
-                                    scannerTargetMode = 'pos';
                                     processScannedCode(res.getText(), true);
                                 }
                             }
-                        } catch (e) {} finally {
-                            busy = false;
-                        }
+                        } catch (e) {}
                     }
                     if (inlineStream) inlineRafId = requestAnimationFrame(loop);
                 };
@@ -2835,26 +2914,61 @@
             if (session !== scannerSessionId || !videoEl) return;
 
             const selectedDevice = availableCameras[camIdx];
-            const videoConstraints = selectedDevice && selectedDevice.deviceId
-                ? {
-                    deviceId: { exact: selectedDevice.deviceId },
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 }
+            let stream = null;
+            if (selectedDevice && selectedDevice.deviceId) {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    audio: false,
+                    video: {
+                        deviceId: { exact: selectedDevice.deviceId },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                });
+            } else {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        audio: false,
+                        video: {
+                            facingMode: { exact: 'environment' },
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        }
+                    });
+                } catch (exactErr) {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        audio: false,
+                        video: {
+                            facingMode: { ideal: 'environment' },
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        }
+                    });
                 }
-                : {
-                    facingMode: { ideal: 'environment' },
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 }
-                };
-
-            const stream = await navigator.mediaDevices.getUserMedia({
-                audio: false,
-                video: videoConstraints
-            });
+            }
 
             if (session !== scannerSessionId) {
                 stream.getTracks().forEach(t => t.stop());
                 return;
+            }
+
+            // Ensure front camera is never used when a rear camera exists
+            const activeTrack = stream.getVideoTracks()[0];
+            const trackSettings = activeTrack?.getSettings?.() || {};
+            const trackLabel = activeTrack?.label || '';
+            if (trackSettings.facingMode === 'user' || /front|user|selfie/i.test(trackLabel)) {
+                const refreshedDevices = await navigator.mediaDevices.enumerateDevices();
+                const rearCam = refreshedDevices.find(d => d.kind === 'videoinput' && /back|rear|environment/i.test(d.label) && !/front|user|selfie/i.test(d.label));
+                if (rearCam && rearCam.deviceId) {
+                    stream.getTracks().forEach(t => t.stop());
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        audio: false,
+                        video: {
+                            deviceId: { exact: rearCam.deviceId },
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        }
+                    });
+                }
             }
 
             activeVideoStream = stream;
@@ -2927,15 +3041,12 @@
 
                 const devices = await navigator.mediaDevices.enumerateDevices();
                 if (session !== scannerSessionId) return;
-                availableCameras = devices.filter(d => d.kind === 'videoinput');
+                const allVideoInputs = devices.filter(d => d.kind === 'videoinput');
+                const rearOnlyInputs = allVideoInputs.filter(d => !/front|user|selfie/i.test(d.label));
+                availableCameras = rearOnlyInputs.length > 0 ? rearOnlyInputs : allVideoInputs;
 
                 if (availableCameras.length > 1) {
                     if (switchBtn) switchBtn.classList.remove('hidden');
-                    const backIdx = availableCameras.findIndex(c => /back|rear|environment/i.test(c.label));
-                    if (backIdx > 0 && backIdx !== activeCameraIndex) {
-                        activeCameraIndex = backIdx;
-                        await startLiveVideoScanner(activeCameraIndex, session);
-                    }
                 }
             } catch (err) {
                 if (session !== scannerSessionId || err?.name === 'AbortError') return;
